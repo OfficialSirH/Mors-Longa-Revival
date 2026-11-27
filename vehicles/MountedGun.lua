@@ -863,6 +863,7 @@ function server.tick(dt)
 	GunNet_ServerTick(dt)
 	if MG.cannon then AVF_ServerTick(dt) end -- shells in flight keep flying when the gun is gone
 	if MG.gun == 0 then return end
+	if string.find("," .. GetString("level.debug.off") .. ",", ",mgjoints,", 1, true) then return end -- (DEBUG crash bisect 2026-11-27)
 	MG_UpdateGunner()
 	MG_UpdateDriver()
 	-- retired, or a gun without a gunner place (still worked by the driver fallback, e.g. T-72 variants without a rig)

@@ -2,6 +2,7 @@
 DL_LABEL = "RandomVehicleEnemy"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
+#include "SpawnSlot.lua" -- (2026-11-27) MarkerTransform: markers stay put in a world shift
 -- (v2) server: timed enemy/civilian/refugee/helicopter vehicle spawns.
 -- Debug menu: ui/ConfigMenu.lua writes level.debug.vehicle_event (+ _x/_y/_z); handled in HandleDebugVehicleEvent.
 --[[
@@ -71,7 +72,8 @@ end
 function server.tick(dt)
 	DayPhase = GetString("level.dayphase")
 	HandleDebugVehicleEvent() -- (v2) debug menu buttons work even with spawning disabled / peaceful
-	if GetBool(disable_spawning) or GetTime() < 1 then
+	local offList = "," .. GetString("level.debug.off") .. "," -- (DEBUG crash bisect, SpawnSlot.lua DebugOff)
+	if GetBool(disable_spawning) or GetBool("level.debug.no_npcs") or GetTime() < 1 or string.find(offList, ",events,", 1, true) then -- (DEBUG crash A/B: no_npcs)
 		return
 	end
 	if nocando then return end
@@ -140,7 +142,7 @@ function server.tick(dt)
 		local chance = 11 * multiplier / timerDiv
 
 		if math.random(0,100) <= chance then
-			local locTrans = GetLocationTransform(Location)
+			local locTrans = MarkerTransform(Location)
 			local LocRnd = tonumber(GetTagValue(Location, "Loc"))or 0
 			local RotRnd = tonumber(GetTagValue(Location, "Rot"))or 0
 			RandomizedPosition = Vec(locTrans.pos[1] + math.random(-LocRnd, LocRnd)/100, locTrans.pos[2] , locTrans.pos[3] + math.random(-LocRnd, LocRnd)/100)

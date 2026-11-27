@@ -208,6 +208,98 @@ def voxbox_tiles(node):
     return out
 
 
+# ---- (2026-11-26) voxagons cut into tiles -----------------------------------------------------------------------
+# Measured in game (MCP bridge, host + joined client): a few rifle holes in RoadSegmentM4's breakable "cliff" voxagon
+# (polygon bounding box 636 x 35 x 2000 cells = 44.6M, 6 % filled) made frames of up to 2.5 s (avg 254 ms against
+# 53 ms without shots, 63 ms for holes in a small shape), and that piece was also spawned in one frame. A voxagon
+# clipped into pieces (same pos / rot / brush / extrude, polygon clipped against axis-aligned lines on the 10 cm
+# grid) gave the same voxel count and the same colours inside (no brush seams, cut at any voxel line); along the
+# outline and the cut ~1 % of voxels differ by one voxel (an identical copy compared the same way: ~0.4 %).
+# Sutherland-Hodgman against a half-plane keeps every point's winding number inside that half-plane, so the
+# engine's inside test of a voxel centre (never on a tile line: lines are on voxel boundaries) is unchanged, also
+# for the non-simple outlines some voxagons have; the extra edges lie on the tile line.
+
+def _clip(poly, axis, value, keep_low):
+    out = []
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        ia = a[axis] <= value if keep_low else a[axis] >= value
+        ib = b[axis] <= value if keep_low else b[axis] >= value
+        if ia:
+            out.append(a)
+        if ia != ib:
+            t = (value - a[axis]) / (b[axis] - a[axis])
+            p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+            p[axis] = value
+            out.append(p)
+    return out
+
+
+def _inside(poly, x, y):
+    """even-odd test (only used to skip tiles without any voxel)"""
+    c = False
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        if (a[1] > y) != (b[1] > y) and x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+            c = not c
+    return c
+
+
+def voxagon_tiles(node):
+    """[(vertices, (bbox cells), local centre (a, b))] or None when the voxagon is small / not cut"""
+    if any(c.name != "vertex" for c in node.children):
+        return None
+    vs = [[float(x) for x in (v.get("pos") or "0 0").split()] for v in node.children if v.name == "vertex"]
+    if len(vs) < 3 or cells(node) <= TILE_CELLS:
+        return None
+    ext = max(1, int(round(float(node.get("extrude") or 1))))
+    side = max(16, int(math.sqrt(TILE_CELLS / ext)))          # voxels per tile side
+    a0, b0 = min(v[0] for v in vs), min(v[1] for v in vs)
+    a1, b1 = max(v[0] for v in vs), max(v[1] for v in vs)
+    na, nb = int(math.ceil((a1 - a0) * 10 / side)), int(math.ceil((b1 - b0) * 10 / side))
+    if na * nb <= 1:
+        return None
+    out = []
+    for i in range(na):
+        lo_a, hi_a = a0 + i * side / 10.0, a0 + (i + 1) * side / 10.0
+        col = _clip(_clip(vs, 0, lo_a, False), 0, hi_a, True) if len(vs) else []
+        if len(col) < 3:
+            continue
+        for j in range(nb):
+            lo_b, hi_b = b0 + j * side / 10.0, b0 + (j + 1) * side / 10.0
+            t = _clip(_clip(col, 1, lo_b, False), 1, hi_b, True)
+            if len(t) < 3:
+                continue
+            ta0, ta1 = min(p[0] for p in t), max(p[0] for p in t)
+            tb0, tb1 = min(p[1] for p in t), max(p[1] for p in t)
+            if ta1 - ta0 < 1e-6 or tb1 - tb0 < 1e-6:
+                continue
+            # skip tiles where no voxel centre is inside (only degenerate edges along the tile lines)
+            hit = False
+            ia = int(round((ta0 - a0) * 10))
+            ib = int(round((tb0 - b0) * 10))
+            for x in range(ia, int(math.ceil((ta1 - a0) * 10))):
+                cx = a0 + (x + 0.5) / 10.0
+                for y in range(ib, int(math.ceil((tb1 - b0) * 10))):
+                    if _inside(t, cx, b0 + (y + 0.5) / 10.0):
+                        hit = True
+                        break
+                if hit:
+                    break
+            if not hit:
+                continue
+            c = int(((ta1 - ta0) * 10 + 1) * ((tb1 - tb0) * 10 + 1) * ext)
+            out.append((t, c, ((ta0 + ta1) / 2, (tb0 + tb1) / 2)))
+    return out if len(out) > 1 else None
+
+
+def _fmt(v):
+    s = ("%.4f" % v).rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
 def low_tag(tag, low_file):
     m = re.search(r'\bscale="([^"]*)"', tag)
     out = re.sub(r'\bfile="[^"]*"', 'file="MOD/%s"' % low_file, tag)
@@ -239,6 +331,21 @@ def pieces_of_part(text, pieces_by_model):
                     ptxt = 'pos="%s %s %s"' % tuple(("%.4f" % v).rstrip("0").rstrip(".") for v in p)
                     el = re.sub(r'\bpos="[^"]*"', ptxt, el) if re.search(r'\bpos="', el) else el.replace("<voxbox", "<voxbox " + ptxt, 1)
                     out.append((chain, el, lx * ly * lz, None, 0, piece_x(chain, [_At(p)])))
+                return
+        if node.name == "voxagon":
+            tiles = voxagon_tiles(node)
+            if tiles:
+                class _AtV:   # a tile's centre for piece_x: the voxagon's pos + rot * (a, 0, b)
+                    def __init__(self, p): self.p = p
+                    def get(self, k): return "%f %f %f" % self.p if k == "pos" else None
+                pos = _vec(node.get("pos"))
+                rot = _qeuler(*_vec(node.get("rot")))
+                start = text[node.start:node.open_end]
+                for verts, c, (ca, cb) in tiles:
+                    el = start + "\n" + "".join('<vertex pos="%s %s"/>\n' % (_fmt(a), _fmt(b)) for a, b in verts) + "</voxagon>"
+                    d = _qrot(rot, (ca, 0.0, cb))
+                    p = (pos[0] + d[0], pos[1] + d[1], pos[2] + d[2])
+                    out.append((chain, el, c, None, 0, piece_x(chain, [_AtV(p)])))
                 return
         f = (node.get("file") or "")[4:]
         if node.name == "vox" and f in pieces_by_model and not node.get("object") and not node.children:

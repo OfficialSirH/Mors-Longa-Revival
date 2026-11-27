@@ -4,6 +4,7 @@
 #include "../../lib/GcProbe.lua"
 DL_LABEL = "RemoveRoad"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
+#include "SpawnSlot.lua" -- (2026-11-27) MARKER_TAGS / MarkerTransform: spawn markers left behind (markers phase)
 GCP_LABEL = "removeroad"
 -- (v2) server: deletes what is far behind the REARMOST player (nothing near any player), never a car a player is in.
 -- Scripts that came with deleted road segments are removed by GenerateRoad (TickSegmentScripts): in v2 a script
@@ -44,14 +45,17 @@ function server.init()
 	ShiftWait = 0
 end
 
-local PHASES = { "shapes", "bodies", "triggers", "joints", "vehicles" }
+local PHASES = { "shapes", "bodies", "triggers", "joints", "vehicles", "markers" }
 
 function server.tick()
 	local shifts = GetInt("level.world_shifts")
 	if shifts ~= LastShifts then
 		LastShifts = shifts
 		ShiftWait = SHIFT_WAIT_FRAMES
+		-- (2026-11-26, DEBUG crash A/B) level.debug.shift_quiet = seconds without deletions after a shift
+		QuietUntil = GetTime() + GetFloat("level.debug.shift_quiet")
 	end
+	if QuietUntil and GetTime() < QuietUntil then return end
 	if ShiftWait > 0 then
 		ShiftWait = ShiftWait - 1
 		return
@@ -60,7 +64,10 @@ function server.tick()
 	-- (v2 fix 2026-11-07) no players found (e.g. the first frames of a level, before the player is registered):
 	-- "rearmost player" would be infinitely far ahead and EVERYTHING would be deleted (whole level, tool bodies).
 	if rearmostX == nil then return end
-	SweepStep(rearmostX, SWEEP_SCAN, SWEEP_DELETE)
+	-- (2026-11-26, DEBUG crash A/B) level.debug.sweep_delete = deletions per frame (0: SWEEP_DELETE; -1: no cleanup)
+	local maxDelete = GetInt("level.debug.sweep_delete")
+	if maxDelete < 0 then return end
+	SweepStep(rearmostX, SWEEP_SCAN, maxDelete > 0 and maxDelete or SWEEP_DELETE)
 end
 
 --- One frame of the sweep: check up to `scan` objects, delete at most `maxDelete`. Returns the number deleted.
@@ -108,6 +115,13 @@ function SweepList(phase)
 	if phase == "bodies" then return FindBodies(nil, true) end
 	if phase == "triggers" then return FindTriggers(nil, true) end
 	if phase == "joints" then return FindJoints(nil, true) end
+	if phase == "markers" then
+		local out = {}
+		for _, tag in ipairs(MARKER_TAGS) do
+			for _, l in ipairs(FindLocations(tag, true)) do out[#out + 1] = l end
+		end
+		return out
+	end
 	local vehicles = {}
 	for v in pairs(vList) do vehicles[#vehicles + 1] = v end
 	return vehicles
@@ -116,14 +130,21 @@ end
 --- v1's rule for one object; true if it was deleted.
 function SweepCheck(phase, h, rearmostX)
 	if phase == "vehicles" then
-		local bodies = vList[h]
 		if not IsHandleValid(h) then
 			vList[h] = nil -- (v2 perf) forget deleted vehicles (v1 kept them and re-deleted them every update)
 			return false
 		end
 		if HasTag(h, "nodelete") then return false end
-		for _, empty in pairs(bodies) do
-			if not empty then return false end
+		-- (2026-11-27, MP crash fix) a vehicle goes WHOLE, in one Delete (measured: Delete(vehicle) takes all its
+		-- bodies, shapes, wheels and joints with it), once its far end is behind the line. v1 waited until the
+		-- shapes phase had emptied every body of it, piece by piece over many frames (wheels, doors, turrets gone
+		-- while the vehicle and its joints still existed); in a multiplayer session that crashed the engine's physics
+		-- step (spawner bisect, docs/STATUS.md: 18 runs; forced Katyushas died within 10-174 s, kept 346 s without it).
+		local vb = GetVehicleBody(h)
+		if vb ~= 0 and IsHandleValid(vb) then -- (a vehicle without its body has nothing left to place: it goes)
+			if InGrace(vb) then return false end
+			local _, max = GetBodyBounds(vb)
+			if rearmostX - max[1] <= deletionDist then return false end
 		end
 		if IsAnyPlayerVehicle(h) then
 			if GetBool('Level.Debug') then
@@ -135,11 +156,15 @@ function SweepCheck(phase, h, rearmostX)
 		vList[h] = nil
 		return true
 	end
-	if not IsHandleValid(h) then return false end
+	-- (2026-11-26) never the host's own client-side entities (negative handles), which the host's server half also
+	-- lists (measured): their scripts own them, and each joined client has its own that this sweep never sees
+	if h < 0 or not IsHandleValid(h) then return false end
 	-- (2026-11-15) "behind" = the object's FAR end (bounds max x), not its origin: a 200 m road / sand box whose
 	-- origin is its back corner was deleted while its front end was 50 m behind the player, in sight (user)
 	if phase == "shapes" then
 		if HasTag(h, "nodelete") or InGrace(GetShapeBody(h)) then return false end
+		local sb = GetShapeBody(h)
+		if sb ~= 0 and GetBodyVehicle(sb) ~= 0 then return false end -- (2026-11-27) vehicles go whole (vehicles phase)
 		local _, max = GetShapeBounds(h)
 		if rearmostX - max[1] > deletionDist then
 			Delete(h)
@@ -162,6 +187,13 @@ function SweepCheck(phase, h, rearmostX)
 		if HasTag(h, "nodelete") or InGrace(h) then return false end
 		local _, max = GetTriggerBounds(h)
 		if rearmostX - max[1] > deletionDist then
+			Delete(h)
+			return true
+		end
+	elseif phase == "markers" then
+		-- (2026-11-27) a spawn marker still waiting (its spawner had no turn yet) whose segment is behind the line:
+		-- its spawn would land where the ground is gone. MarkerTransform: markers do not move with the world shift.
+		if rearmostX - MarkerTransform(h).pos[1] > deletionDist then
 			Delete(h)
 			return true
 		end

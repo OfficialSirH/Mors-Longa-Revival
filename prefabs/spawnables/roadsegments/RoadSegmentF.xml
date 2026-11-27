@@ -900,9 +900,7 @@
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-1.9000 9.5500 90.1500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="1.0000 6.2500 94.0500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="4.1000 9.5500 90.1500" size="1 1 1" color="0.3 0.3 0.3" />
-				<voxbox tags="invisible unbreakable joint_anchor" pos="1.0000 6.2500 94.0500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="10.1000 9.5500 90.1500" size="1 1 1" color="0.3 0.3 0.3" />
-				<voxbox tags="invisible unbreakable joint_anchor" pos="1.0000 6.2500 94.0500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="10.1000 9.5500 80.1500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="10.1000 9.5500 88.7500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="4.1000 9.5500 80.1500" size="1 1 1" color="0.3 0.3 0.3" />
@@ -911,9 +909,7 @@
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-1.9000 9.5500 88.7500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-2.1000 9.5500 77.2500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-2.1000 9.5500 90.1500" size="1 1 1" color="0.3 0.3 0.3" />
-				<voxbox tags="invisible unbreakable joint_anchor" pos="-2.1000 9.5500 90.1500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-0.4000 6.2500 94.0500" size="1 1 1" color="0.3 0.3 0.3" />
-				<voxbox tags="invisible unbreakable joint_anchor" pos="-2.1000 9.5500 77.2500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-1.1000 6.8500 76.5000" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="4.1500 7.3500 101.6500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="4.5500 26.8500 143.2500" size="1 1 1" color="0.3 0.3 0.3" />
@@ -932,7 +928,6 @@
 				<voxbox tags="invisible unbreakable joint_anchor" pos="21.7000 9.5500 80.1500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="21.7000 9.5500 88.7500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="21.7000 9.5500 90.1500" size="1 1 1" color="0.3 0.3 0.3" />
-				<voxbox tags="invisible unbreakable joint_anchor" pos="1.0000 6.2500 94.0500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-7.3500 27.0500 143.3500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="1.9500 26.9500 192.0500" size="1 1 1" color="0.3 0.3 0.3" />
 				<voxbox tags="invisible unbreakable joint_anchor" pos="-4.3500 27.1500 143.4500" size="1 1 1" color="0.3 0.3 0.3" />

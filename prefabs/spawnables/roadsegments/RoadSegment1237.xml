@@ -168,6 +168,8 @@
 								</group>
 							</group>
 						</script>
+						<group name="HEAD_EXTRAS" pos="0.0 1.5 0.1" rot="0.0 0.0 0.0" prop0="collide=false" prop1="tags=HEAD_EXTRAS"/>
+						<group name="TORSO_EXTRAS" pos="0.0 0.6 0.1" rot="0.0 0.0 0.0" prop0="collide=false" prop1="tags=TORSO_EXTRAS"/>
 					</group>
 				</vox>
 				<body pos="0.3 0.4 0.5" dynamic="true">

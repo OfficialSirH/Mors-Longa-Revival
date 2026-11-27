@@ -139,10 +139,31 @@ end
 TRAVEL_SPEED = 40
 TRAVEL_HOVER = 2.5
 
+-- (2026-11-26, user) while travelling the player collides with nothing and takes no damage: a pile of fallen
+-- props on the travel line pinned the host and stopped a crash-hunt run. Both are persistent player params
+-- (script_defs.lua SetPlayerParam): set at the start, the previous values restored when the travel ends.
+function TravelPlayerParams(tr, on)
+    if not tr or not IsPlayerValid(tr.p) then return end
+    if on then
+        if not tr.saved then
+            tr.saved, tr.mask, tr.god = true, GetPlayerParam("CollisionMask", tr.p), GetPlayerParam("godMode", tr.p)
+        end
+        SetPlayerParam("CollisionMask", 0, tr.p)
+        SetPlayerParam("godMode", true, tr.p)
+    else
+        SetPlayerParam("CollisionMask", tr.mask or 255, tr.p)
+        SetPlayerParam("godMode", tr.god and true or false, tr.p)
+    end
+end
+
+function EndTravel()
+    TravelPlayerParams(Travel, false)
+    Travel, shared.travel = nil, nil
+end
+
 function server.configTravel(p, meters)
     if not meters or meters <= 0 then
-        Travel = nil
-        shared.travel = nil
+        EndTravel()
         return
     end
     if GetPlayerVehicle(p) ~= 0 then SetPlayerVehicle(0, p) end
@@ -155,6 +176,7 @@ function server.configTravel(p, meters)
         p = p, start = start, target = start + meters, y = groundY + TRAVEL_HOVER, z = t.pos[3],
         rot = t.rot, shifts = GetInt("level.world_shifts"), wait = 0, published = -1,
     }
+    TravelPlayerParams(Travel, true)
 end
 
 -- (2026-11-17) Test-tool hook: a tool (the MCP bridge) sets level.debug.perftest_request to a perf test kind, to
@@ -451,15 +473,16 @@ function TickTravel(dt)
     local tr = Travel
     if not tr then return end
     if not IsPlayerValid(tr.p) or GetPlayerHealth(tr.p) <= 0 then
-        Travel, shared.travel = nil, nil
+        EndTravel()
         return
     end
     local dist = GetFloat("savegame.mod.distanceProgressed")
     if dist >= tr.target then
         SetPlayerVelocity(Vec(), tr.p)
-        Travel, shared.travel = nil, nil
+        EndTravel()
         return
     end
+    TravelPlayerParams(tr, true) -- re-applied every tick (a respawn or another script may reset them)
     local shifts = GetInt("level.world_shifts")
     if shifts ~= tr.shifts then
         tr.shifts = shifts

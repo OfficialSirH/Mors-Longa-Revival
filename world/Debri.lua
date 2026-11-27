@@ -22,13 +22,22 @@ function server.tick()
 	end
 	tim = tim + 1
 	BodyTrans = GetBodyTransform(body)
-	if tim < B then
-		fire()
-	end
+	-- (2026-11-26, performance) the fire is drawn by each client (client.tick): server particles were sent to every
+	-- client one call at a time, 2 per frame for each of the 10 pieces of every car explosion
+	local burning = tim < B
+	if shared.body ~= body then shared.body = body end
+	if shared.burning ~= burning then shared.burning = burning end
 	if tim > B and not done then
 		Explosion(BodyTrans.pos, 1)
 		done = true
 	end
+end
+
+function client.tick()
+	local body = shared.body
+	if not shared.burning or not body or body == 0 or not IsHandleValid(body) then return end
+	BodyTrans = GetBodyTransform(body)
+	fire()
 end
 
 function fire()

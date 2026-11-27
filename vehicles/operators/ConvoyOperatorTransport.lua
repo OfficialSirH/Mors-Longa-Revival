@@ -248,7 +248,7 @@ function OperatorTick(dt)
 					else
 						-- vehicle slightly damaged
 						if vehicleHealth < 0.9 and not vehicleBroke then
-							smokedmg()
+							OpFx("smokedmg") -- (2026-11-26) drawn by each client (vehicleOperatorCoop.lua OpFx)
 						end
 
 						-- vehicle not damaged bad enough for ragdoll
@@ -316,7 +316,7 @@ function OperatorTick(dt)
 			if combusting then
 				-- vehicle still "alive"
 				if not vehicleBroke then
-					smokebefo()
+					OpFx("smokebefo")
 
 					-- launch vehicle
 					if not preplode then
@@ -346,19 +346,14 @@ function OperatorTick(dt)
 
 						OpPlayDistantSound(CBD, GetVehicleTransform(vehicle).pos) -- (v2 operator) for every player
 
-						sparks()
-						debri()
+						OpFxOnce("fxBoom") -- sparks() + debri(), on each client
 					end
 
 				-- vehicle is "dead" and still fast
 				elseif vehicleSpeed > 10 then
-					smoke()
-					PointLight(GetVehicleTransform(vehicle).pos, 1, 0.75, 0.25, 20)
-					local AllBodies = FindBodies()
-					for i=1,#AllBodies do
-						DrawBodyOutline(AllBodies[i])
-						smokeBody(AllBodies[i])
-					end
+					-- (2026-11-26) smoke, fire light, outlines and smoke per body: fxDying on each client
+					OpFxBodies(FindBodies())
+					OpFx("fxDying")
 					lookatcarnage()
 				end
 				if combustingTime > 7 then
@@ -505,11 +500,14 @@ end
 
 -- (v2 operator) v1 callbacks, run on the server. draw() only played the siren, blinked lights and drew debug lines.
 function server.tick(dt)
-	if OpFinished then return end
+	if OpFinished then OpFxCommit() return end
 	OperatorTick(dt)
 	OpTicked = true
 	if not OpFinished then OperatorDraw() end
+	OpFxCommit() -- (2026-11-26) which effects each client draws (vehicleOperatorCoop.lua OpFx)
 end
+
+function fxBoom() sparks() debri() end
 
 -- update reads values the first tick sets (health, VehicleSpeed); wait for it in case v2 orders them differently
 function server.update(dt)

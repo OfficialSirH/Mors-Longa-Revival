@@ -32,6 +32,24 @@ function SetBodyAngularVelocity() end
 function IsMultiplayer() return #ORDER > 1 end
 function IsHandleValid(h) return h ~= 0 end
 
+-- (2026-11-27) GenerateRoad includes SpawnSlot.lua (ShiftMarkers); the waiting spawn markers of this test world
+MARKERS = {}   -- handle -> { tags = {...} }
+function FindLocations(tag)
+	local out = {}
+	for h, m in pairs(MARKERS) do if m.tags[tag] ~= nil then out[#out + 1] = h end end
+	table.sort(out)
+	return out
+end
+function GetTagValue(h, tag) local m = MARKERS[h] local v = m and m.tags[tag] return type(v) == "string" and v or "" end
+function SetTag(h, tag, v) if MARKERS[h] then MARKERS[h].tags[tag] = v or true end end
+do
+	local s = io.open("world/generation/SpawnSlot.lua", "rb"):read("*a"):gsub("\r", "")
+	assert(loadstring(s, "SpawnSlot.lua"))()
+end
+MARKERS[901] = { tags = { RandomRoadblock = true } }
+MARKERS[902] = { tags = { RandomLoot = true, ml_shift = "200" } }   -- waited through an earlier shift already
+MARKERS[903] = { tags = { ik_head = true } }                       -- not a spawn marker
+
 local src = io.open("world/generation/GenerateRoad.lua", "rb"):read("*a"):gsub("\r", "")
 src = src:gsub("([^\n]*)", function(l) if l:match("^%s*#") then return "" end return l end)
 assert(loadstring(src, "GenerateRoad.lua"))()
@@ -73,6 +91,7 @@ point = 1
 function GetLocationTransform() return Transform(Vec(10000,0,0)) end
 function SetFloat() end function SetBool() end function GetBool() return false end
 local INTS = {} function SetInt(k, v) INTS[k] = v end function GetInt(k) return INTS[k] or 0 end
+function GetFloat(k) return 0 end -- (2026-11-26) level.debug.shift_quiet (debug, off)
 function ternary(c, a, b) if c then return a end return b end
 PlayerZStart, Returns, DistanceProgressed = 0, 0, 0
 ReturnToShadowVolume()
@@ -110,6 +129,8 @@ ShiftResyncJobs, ShiftResyncHistory = {}, {}
 ReturnToShadowVolume()
 check(DistanceProgressed == 150, "shift frame with a stale position: no +200 jump")
 check(INTS["level.world_shifts"] == 1, "world shift counter published (for movers)")
+check(MARKERS[901].tags.ml_shift == "200" and MARKERS[902].tags.ml_shift == "400" and MARKERS[903].tags.ml_shift == nil,
+	"shift: waiting spawn markers get the shift added to ml_shift (markers do not move with the world)")
 PLAYERS[1].pos = Vec(-50,0,0) -- shift applied
 function GetLocationTransform() return Transform(Vec(10000,0,0)) end
 ReturnToShadowVolume() ReturnToShadowVolume()

@@ -189,27 +189,8 @@ function server.tick(dt)
   if primetimer > 0.05 then primed = true end
 
   if not exploded and primed then
-     local calibreCoef = 1
-     local exaust_pos = TransformToParentPoint(GetShapeWorldTransform(munition), Vec(0.075, -0.5, 0))
-     local exaust_vec = VecSub(GetShapeWorldTransform(munition).pos,
-     TransformToParentPoint(GetShapeWorldTransform(munition), Vec(0, 2, 0)))
-     SpawnParticle("fire", exaust_pos, exaust_vec, 2 * calibreCoef, .15)
-     SpawnParticle("smoke", exaust_pos, exaust_vec, 2 * calibreCoef, .3)
-     ParticleReset()
-     ParticleType("plain")
-     ParticleTile(14)
-     ParticleSticky(0, 0)
-     ParticleRadius(0.05, 0.001)
-     ParticleAlpha(1, 0)
-     ParticleEmissive(10, 10)
-     ParticleColor(1, 0.75, 0.25, 1, 0.25, 0.25)
-     ParticleGravity(-1)
-     ParticleCollide(0)
-     for i = 1, math.random(8, 16) do
-        SpawnParticle(exaust_pos, VecAdd(exaust_vec, VecScale(Vec(math.random() - 0.5, math.random() - 0.5,
-        math.random() - 0.5), 4)), math.random() * 0.8)
-     end
-     PointLight(exaust_pos, 1, 0.7, 0.4, math.random(1 * calibreCoef, 15 * calibreCoef))
+     -- (2026-11-26) exhaust: RocketExhaust() on each client (client.tick)
+     if not shared.flying then shared.munition = munition shared.flying = true end
      local munition_body = GetShapeBody(munition)
      local speed_limit = weapon.speed_limit
      if (VecLength(GetBodyVelocity(munition_body)) < speed_limit) then
@@ -259,27 +240,10 @@ function server.tick(dt)
            local shrapnel_pos = TransformToParentPoint(GetShapeWorldTransform(munition), Vec(0, 1.4, 0))
            boom_pos = shrapnel_pos
          --   spalling_push_shrapnel(Transform(shrapnel_pos))
-           EmitFire(5, Transform(shrapnel_pos, QuatLookAt(explode_pos, shrapnel_pos)), math.max(0.2, 0.3 * 1.5), 1)
-
-           for i = 1, math.random(20, 30) do
-              ParticleReset()
-              ParticleType("smoke")
-              ParticleTile(0)
-              ParticleSticky(0, 0)
-              ParticleRadius(math.random(3, 10), math.random(5, 15))
-              ParticleAlpha(1, 0.5)
-              ParticleEmissive(0)
-              ParticleColor(0.15, 0.15, 0.15, 0.35, 0.35, 0.35)
-              ParticleGravity(-0.5)
-              ParticleCollide(0)
-
-
-              local rdmVec = VecScale(Vec(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5), math.random(5, 15))
-              -- local particleVel = VecAdd(VecScale(VecNormalize(exaust_vec), math.random(1, 10)), rdmVec)
-
-              SpawnParticle(VecAdd(explode_pos, Vec(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)),rdmVec,10)
-           end
-
+           -- (2026-11-26) fire and smoke burst: one ClientCall, made by each client (client.rocketBoom)
+           shared.flying = false
+           ClientCall(0, "client.rocketBoom", explode_pos[1], explode_pos[2], explode_pos[3],
+             shrapnel_pos[1], shrapnel_pos[2], shrapnel_pos[3])
            exploded = true
            Delete(body)
         end
@@ -297,6 +261,63 @@ function server.tick(dt)
 end
 
 
+
+-- (2026-11-26, performance) the rocket's exhaust (fire, smoke, sparks, light every frame in flight) and its
+-- impact burst are made by each client: server particles and lights were sent to every client one call at a time.
+-- The server publishes the rocket's shape while it flies (shared.flying) and sends the impact as one ClientCall.
+function RocketExhaust()
+  local calibreCoef = 1
+  local exaust_pos = TransformToParentPoint(GetShapeWorldTransform(munition), Vec(0.075, -0.5, 0))
+  local exaust_vec = VecSub(GetShapeWorldTransform(munition).pos,
+  TransformToParentPoint(GetShapeWorldTransform(munition), Vec(0, 2, 0)))
+  SpawnParticle("fire", exaust_pos, exaust_vec, 2 * calibreCoef, .15)
+  SpawnParticle("smoke", exaust_pos, exaust_vec, 2 * calibreCoef, .3)
+  ParticleReset()
+  ParticleType("plain")
+  ParticleTile(14)
+  ParticleSticky(0, 0)
+  ParticleRadius(0.05, 0.001)
+  ParticleAlpha(1, 0)
+  ParticleEmissive(10, 10)
+  ParticleColor(1, 0.75, 0.25, 1, 0.25, 0.25)
+  ParticleGravity(-1)
+  ParticleCollide(0)
+  for i = 1, math.random(8, 16) do
+     SpawnParticle(exaust_pos, VecAdd(exaust_vec, VecScale(Vec(math.random() - 0.5, math.random() - 0.5,
+     math.random() - 0.5), 4)), math.random() * 0.8)
+  end
+  PointLight(exaust_pos, 1, 0.7, 0.4, math.random(1 * calibreCoef, 15 * calibreCoef))
+end
+
+function client.tick()
+  munition = shared.munition
+  if shared.flying and munition and munition ~= 0 and IsHandleValid(munition) then RocketExhaust() end
+end
+
+function client.rocketBoom(ex, ey, ez, sx, sy, sz)
+  local explode_pos, shrapnel_pos = Vec(ex, ey, ez), Vec(sx, sy, sz)
+  EmitFire(5, Transform(shrapnel_pos, QuatLookAt(explode_pos, shrapnel_pos)), math.max(0.2, 0.3 * 1.5), 1)
+
+  for i = 1, math.random(20, 30) do
+     ParticleReset()
+     ParticleType("smoke")
+     ParticleTile(0)
+     ParticleSticky(0, 0)
+     ParticleRadius(math.random(3, 10), math.random(5, 15))
+     ParticleAlpha(1, 0.5)
+     ParticleEmissive(0)
+     ParticleColor(0.15, 0.15, 0.15, 0.35, 0.35, 0.35)
+     ParticleGravity(-0.5)
+     ParticleCollide(0)
+
+
+     local rdmVec = VecScale(Vec(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5), math.random(5, 15))
+     -- local particleVel = VecAdd(VecScale(VecNormalize(exaust_vec), math.random(1, 10)), rdmVec)
+
+     SpawnParticle(VecAdd(explode_pos, Vec(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)),rdmVec,10)
+  end
+
+end
 
 function fuze_triggered(t_vel)
   vel = VecLength(t_vel)

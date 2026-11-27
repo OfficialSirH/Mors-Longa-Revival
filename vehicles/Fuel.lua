@@ -32,7 +32,9 @@ function server.init()
 end
 
 function server.tick(dt)
-	SetBool('level.InfiniteFuel', GetBool("savegame.mod.config.game.inf_fuel"), true)
+	-- (2026-11-26, performance) synced: write it when it changes, not every tick
+	local inf = GetBool("savegame.mod.config.game.inf_fuel")
+	if GetBool('level.InfiniteFuel') ~= inf then SetBool('level.InfiniteFuel', inf, true) end
 	infiniteFuel = GetBool('level.InfiniteFuel')
 
 	fuelConsumptionMultiplier = 1 / (1 + GetInt("savegame.mod.perks.experienceddriver"))

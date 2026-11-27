@@ -8,7 +8,7 @@ local function check(cond, msg) if not cond then error("FAIL: " .. msg, 2) end p
 
 -- a small world: entities with a kind, x position, tags, shapes (bodies), bodies (vehicles), joint shapes
 local function world(players)
-	local env = MockEngine.load("world/generation/RemoveRoad.lua")
+	local env = MockEngine.load("world/generation/RemoveRoad.lua", { preload = { "world/generation/SpawnSlot.lua" } })
 	env.PLAYERS, env.ORDER = {}, {}
 	for i, p in ipairs(players) do
 		env.PLAYERS[i] = { pos = { p.x, 0, 0 }, health = 1, vehicle = p.vehicle or 0 }
@@ -42,6 +42,12 @@ local function world(players)
 	env.def("FindBodies", function() return list("body") end)
 	env.def("FindTriggers", function() return list("trigger") end)
 	env.def("FindJoints", function() return list("joint") end)
+	env.def("FindLocations", function(tag)
+		local out = {}
+		for _, h in ipairs(list("location")) do if W.e[h].tags and W.e[h].tags[tag] ~= nil then out[#out + 1] = h end end
+		return out
+	end)
+	env.def("GetLocationTransform", function(h) return env.Transform({ W.e[h].x, 0, 0 }) end)
 	env.def("IsHandleValid", function(h) return W.e[h] ~= nil and not W.e[h].gone end)
 	env.def("HasTag", function(h, t) return W.e[h] and W.e[h].tags and W.e[h].tags[t] or false end)
 	local function tr(h) return env.Transform({ W.e[h] and W.e[h].x or 0, 0, 0 }) end
@@ -63,6 +69,8 @@ local function world(players)
 	env.def("GetBool", function() return false end)
 	env.def("Delete", function(h) W.e[h].gone = true W.deleted[#W.deleted + 1] = h end)
 	env.def("GetShapeBody", function(h) return W.e[h] and W.e[h].body or 0 end)
+	env.def("GetVehicleBody", function(h) return W.e[h] and W.e[h].body or 0 end)
+	env.def("GetBodyBounds", bounds)
 	env.def("GetTagValue", function(h, tag) local v = W.e[h] and W.e[h].tags and W.e[h].tags[tag] return type(v) == "string" and v or "" end)
 	env.server.init()
 	W.env = env
@@ -88,13 +96,37 @@ W.add(301, "trigger", -1000)
 W.add(302, "trigger", -100)
 W.add(401, "joint", 0, { shapes = { 105 } })
 W.add(402, "joint", 0, { shapes = { 102 } })
-W.add(501, "vehicle", -1000) W.add(203, "body", -1000, { vehicle = 501, shapes = { 106 } }) W.add(106, "shape", -1000)
+W.add(501, "vehicle", -1000, { body = 203 }) W.add(203, "body", -1000, { vehicle = 501, shapes = { 106 } })
+W.add(106, "shape", -1000, { body = 203 })
 W.frames(30)
 check(W.gone(101) and not W.gone(102) and not W.gone(103), "shapes: far deleted, near and nodelete kept")
 check(not W.gone(201) and W.gone(202), "bodies: deleted only when far AND without shapes left")
 check(W.gone(301) and not W.gone(302), "triggers: far deleted (v1 read them with a shape call: never deleted)")
 check(W.gone(401) and not W.gone(402), "joints: deleted when their shapes are gone")
-check(W.gone(501), "vehicle: deleted when all its bodies are empty")
+check(W.gone(501), "vehicle: deleted when its body is far behind")
+-- (2026-11-27, MP crash fix) a vehicle goes whole: its shapes are never deleted one by one, and only Delete(vehicle)
+-- touches it (the engine takes its bodies, shapes, wheels and joints with it; measured in-game)
+W = world({ { x = 0 } })
+W.add(511, "vehicle", -1000, { body = 211 }) W.add(211, "body", -1000, { vehicle = 511, shapes = { 116, 117 } })
+W.add(116, "shape", -1000, { body = 211 }) W.add(117, "shape", -1000, { body = 211 })
+W.add(512, "vehicle", -60, { body = 212 }) W.add(212, "body", -60, { vehicle = 512, shapes = { 118 } })
+W.add(118, "shape", -1000, { body = 212 })  -- (a part of a near vehicle that lies far behind)
+W.frames(30)
+local pieces = 0
+for _, h in ipairs(W.deleted) do if h == 116 or h == 117 or h == 211 or h == 118 then pieces = pieces + 1 end end
+check(W.gone(511) and pieces == 0, "a far vehicle: one Delete of the vehicle, none of its shapes / bodies on their own")
+check(not W.gone(512) and not W.gone(118), "a near vehicle: kept whole, also its parts lying far behind")
+
+-- (2026-11-27) spawn markers still waiting: deleted once their place, corrected for the world shifts they waited
+-- through (ml_shift; markers do not move with the world), is behind the line; other locations are never touched
+W = world({ { x = 0 } })
+W.add(701, "location", -1000, { tags = { RandomRoadblock = true } })              -- far behind
+W.add(702, "location", 100, { tags = { RandomLoot = true, ml_shift = "400" } })   -- really at -300: far behind
+W.add(703, "location", -100, { tags = { RandomLoot = true } })                     -- near
+W.add(704, "location", -1000, { tags = { ik_head = true } })                       -- not a spawn marker
+W.frames(40)
+check(W.gone(701) and W.gone(702), "markers: a waiting spawn marker behind the line is deleted (shift offset included)")
+check(not W.gone(703) and not W.gone(704), "markers: near ones and non-spawn locations kept")
 
 -- a long shape (a 200 m road) whose origin is far behind but whose front end is near: kept until all of it is far
 W = world({ { x = 0 } })
@@ -105,7 +137,8 @@ check(not W.gone(601) and W.gone(602), "long shapes: deleted only when their far
 
 -- a player's vehicle is never deleted; a straggler keeps the area
 W = world({ { x = 0, vehicle = 501 }, { x = -900 } })
-W.add(501, "vehicle", -1000) W.add(203, "body", -1000, { vehicle = 501, shapes = { 106 } }) W.add(106, "shape", -1000)
+W.add(501, "vehicle", -1000, { body = 203 }) W.add(203, "body", -1000, { vehicle = 501, shapes = { 106 } })
+W.add(106, "shape", -1000, { body = 203 })
 W.add(101, "shape", -1000)
 W.frames(30)
 check(not W.gone(501), "a vehicle a player is in is never deleted")

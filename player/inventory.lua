@@ -5937,7 +5937,8 @@ end
 -- vanilla tools on for everyone. The levels now load game/MLSandbox.lua (sandbox.lua without that); the
 -- per-tick check stays as a guard against anything else re-enabling tools.
 function server.tick(dt)
-	SetInt("game.tool.extinguisher.group", 4, true) -- slot 4 (see client.tick, which also sets it on each machine)
+	-- slot 4 (see client.tick, which also sets it on each machine); (2026-11-26) synced: only when it differs
+	if GetInt("game.tool.extinguisher.group") ~= 4 then SetInt("game.tool.extinguisher.group", 4, true) end
 	local all = Settings.game.enable_tools.value
 	local tutorial = GetBool("level.tutorial")
 	-- Every tool we know of: the engine's tool list, plus every tool any inventory has asked about, plus the

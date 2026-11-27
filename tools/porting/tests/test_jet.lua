@@ -42,7 +42,10 @@ check(env.jetTargetThrottle == 0.1, "driver without Shift: idle 0.1")
 S.DOWN[2].shift = true
 for i = 1, 60 do env.server.tick(1 / 60) end
 check(env.jetTargetThrottle == 1 and env.jetThrottle > 0.1, "player 2's Shift: target 1, throttle ramping up")
-check(env.shared.jetThrottle == env.jetThrottle and env.shared.jetTarget == 1, "throttle shared for the clients' bar")
+check(math.abs(env.shared.jetThrottle - env.jetThrottle) <= 0.005 and env.shared.jetTarget == 1,
+	"throttle shared for the clients' bar (rounded to 1 %)")
+-- (2026-11-26) the exhaust and engine loop are the clients' (shared.jetFx), the server makes none
+check(env.shared.jetFx and env.shared.jetFx > 0 and env.shared.jetFxPts, "shared.jetFx / jetFxPts published")
 env.server.update(1 / 60)
 check(S.IMPULSE == 1, "server.update pushes the bus")
 check(next(env.violations) == nil, "no client-only calls on the server")
@@ -55,5 +58,10 @@ env.def("GetPlayerVehicle", function() return 9 end)
 env.client.init()
 env.client.draw(1 / 60)
 check(RECTS == 2, "client: throttle bar drawn (current + target marks)")
+local P, L = 0, 0
+env.def("SpawnParticle", function() P = P + 1 end)
+env.def("PlayLoop", function() L = L + 1 end)
+env.client.tick(1 / 60)
+check(P == 1 and L == 1, "client: exhaust smoke + engine loop")
 check(next(env.violations) == nil, "no server-only calls on the client")
 print("all jet tests passed")

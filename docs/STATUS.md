@@ -139,6 +139,126 @@ MP-only (tested locally since 2026-11-14: the in-game mod editor runs a host and
   file. A crash report's `log.txt` ends with the last frames of every script, also on clients (the server's lines are
   replicated). A mod script's `print()` never reaches the log (measured). Next: read those lines in the next real
   crash report and compare two or three.
+  (2026-11-26) Checked and ruled out as a direct cause: the host's server half lists the host's own client-side
+  entities (negative handles), so the world shift moved them and the cleanup could delete them; a server move /
+  delete of one stays on the host and did not crash it. Both now skip negative handles anyway (docs/CHANGES.md).
+  (2026-11-26) 20 km auto-travel run with everything of that day (client-side decor, voxagon tiles, server effects
+  on the clients, synced keys on change, ground-checked buildings): the HOST died (0xC0000005) after ~90 s / ~1.5-2
+  km; the client only left on "Disconnect from host". Free RAM never under 609 MB (not memory). The host's
+  breadcrumbs as the client logged them: a world shift at game time 94.0 (384 bodies), then in the same frames
+  ground pieces spawning with the shift resync (25 shapes per frame) and RemoveRoad deleting 1-120 shapes per
+  frame; the crash ~0.6 s after the shift. Still open; the fast repro (90 s) makes repeated A/B runs practical.
+  A/B the same evening (user: "A/B the shift"; debug `level.debug.shift_quiet` = seconds without segment spawns
+  and RemoveRoad deletions after a world shift, GenerateRoad / RemoveRoad, off unless set): A1 (off) the CLIENT
+  died after 337 s, ~9.5 s after the last shift, right after 5x "shape is null in handlePaint" and NPC gore spawns;
+  B1 (2 s quiet) the HOST died after 61 s, ~8 s after the last shift, with RemoveRoad deleting 38-75 shapes per
+  frame and NPCs spawning. Free RAM ~1.8-1.9 GB at both deaths. So the shift's own frames are not the trigger:
+  the quiet period did not prevent it. All three deaths that day came within 1-6 minutes. CORRECTION (same day,
+  user's question): inconclusive. The shift runs in GenerateRoad server.update and every frame runs all ticks
+  first (measured: T U P U P), so the shift frame's own spawns / deletions happened before the shift; the other
+  spawners and the client-side decor were never paused. A fair retest stops spawning and deleting before the shift.
+  NPC A/B (user: "NPC spawns off"; debug `level.debug.no_npcs` in RandomEnemy / RandomVehicleEnemy, settable from
+  outside: `savegame.mod.*` written through the MCP bridge lands in the bridge's own save data and did nothing): a
+  run with NPCs (A2) -> client died after 173 s; NPC-free (C1, 0 NPCs alive checked after 7 segments) -> client died
+  after 325 s, during the shift resync, piece spawns and RemoveRoad deletions. So NPCs are not needed either. Five
+  of five runs that day died within 1-6 min of two-window auto-travel, whatever was switched off (as in the
+  2026-11-20/21 hunt).
+  Host-only multiplayer session (user's idea: `mp_test_start players: 1`, no joined client, NPCs on): the host died
+  after 184 s (0xC0000005, 3.1 GB RAM free). So no second window or joined client is needed. Crash times against
+  the last world shift (0.2-5.1 s in all six) mean nothing at auto-travel speed: a shift comes every ~5 s. What a
+  host-only session still has that single-player does not: the shift resync (GenerateRoad ShiftResync, only when
+  IsMultiplayer()) and the engine's multiplayer path. A 9.9 km single-player run survived on 2026-11-17.
+  Resync A/B (user: "resync off"; debug `level.debug.no_resync`, GenerateRoad ShiftResync_Start, off unless set):
+  host-only, resync off (0 resync lines in the log) -> the host died after 31 s, the fastest yet, while RemoveRoad
+  deleted 77-120 shapes per frame and ground pieces streamed in. So the resync is not it either. Left of the
+  multiplayer-only difference: the engine's own multiplayer path. Next: a real single-player run (the normal game
+  writes a crash report with dump and log; the test windows write none).
+  **Single-player 20 km run (normal game, same auto-travel, NPCs on, the user's PC): no crash** (101 segments, 99
+  world shifts, 16 NPCs alive at the end; memory 4.7 -> 6.5 GB private). Against 7 of 7 multiplayer runs that day
+  (two windows or host alone) dying within 31 s - 6 min. So the crash needs a multiplayer session, not a joined
+  client. The mod's only multiplayer-only code is the shift resync (ruled out) and a one-time tool upgrade in
+  MLSandbox.lua: the trigger is in the engine's multiplayer path (replication of spawns / deletions / moves runs
+  even with no client), fed by the mod's streaming workload. Candidates the mod controls: how much it spawns and
+  deletes per frame (RemoveRoad up to 120 deletions per frame, the piece budget).
+  Cleanup A/B (debug `level.debug.sweep_delete`, RemoveRoad deletions per frame, off unless set): host-only with 20
+  per frame (default 120) -> the host died after 284 s (baselines host-only: 184 s, 31 s). The deletion rate is not
+  it. Debug switches left in (all off unless set): level.debug.shift_quiet, no_npcs, no_resync, sweep_delete.
+  Minimal repro (user: "Build a repro"; local mod `Documents/Teardown/mods/crash-repro`, not in this repo): host
+  moved along +x at 40 m/s, static ground tiles / rocks / crates streamed under a 250k-cell budget, everything 250 m
+  behind deleted (<= 120 per frame), whole world shifted 200 m back at x 100. X1 (that only): 15 min host-only, 36 km,
+  181 shifts, 37k deletions, NO crash. X2 (+ hinged doors, roped crates, a script entity per column, shift in
+  server.update as in the mod): 15 min, 183 shifts, 60k deletions, NO crash. So streaming + cleanup + shifts alone do
+  not trigger it; something else the mod does does (vehicles, client-side entities, breakage / debris / paint,
+  textured vox models, triggers, lights...).
+  Spawner bisect (2026-11-26/27, user: "Bisect the mod"; host-only MP test from the release build, 20 km auto-travel
+  with collision off / god mode, debug `level.debug.off` = comma list of spawners to skip: vehicles, loot, signs,
+  burnt, events, enemies, buildings, roadblocks, decor): E1 all off -> 20 km, NO crash. E2 vehicles, loot, signs,
+  burnt off (events, enemies, buildings, roadblocks, decor on) -> 21 km, NO crash. So the trigger is among vehicles,
+  loot, signs, burnt (single runs each: a pass can still be luck). E3 (only vehicles + loot on) -> the host died after 205 s (0xC0000005). E4 (only vehicles on) -> died after 264 s
+  (0xC0000005). Breadcrumbs: in E3 and E4 an AVF `Immersive_Tank.lua` (military `VehicleM*` prefabs, e.g. BMP-1 d)
+  was cooking off (Spawn of debris XML + 15 MakeHole + SpawnFire per burst) in the ~2 s before the crash; E4 had two
+  earlier cook-offs that did not crash. Standing-still probes (host alone) did NOT crash: a full BMP cook-off after
+  an Explosion (22 hole bursts, 700 fire lines), 40 burning boxes deleted at once. E5 (vehicles on, the tank script's
+  server.tick off via `level.debug.off` "tank") -> died after ~12 s, 0.4 s after the first world shift, with no tank
+  script active: the cook-off was a coincidence. Probes (host alone, standing): E5's vehicles (wb24, f38, f27, S11)
+  moved 200 m and back like the shift, then deleted shape by shape: NO crash. E6 (only wrecks, type "f", via the
+  debug `level.debug.vehicle_types` allow-list in RandomVehicle.lua) -> 20 km, NO crash. E7 (only working cars,
+  types wg + wb) -> 20 km, NO crash. E8 (only military, type M) -> died after
+  185 s with 5 military vehicles spawned (M23, M6, M7, M4, M20; all carry an AVF mounted gun on
+  vehicles/MountedGun.lua, which sets joint motors on the turret joints every server tick without checking the
+  joints still exist). E5's crash had no military vehicle (wb24, f38, f27, S11 = SHED, whose only feature absent from
+  the safe groups is a `night` light tag): unexplained so far. E9 (only military, the mounted guns' server.tick
+  after GunNet / shells off via `level.debug.off` "mgjoints") -> died after 490 s (18 military spawned): the gun's
+  joint driving is not it. From E10 on, `level.debug.vehicle_types` FORCES its entries (every vehicle roll spawns
+  one: a type or a single prefab like "M23"). E10 (forced military, "tank" + "mgjoints" off) -> died after ~60 s
+  (22 military spawned): the vehicles' content, not those scripts. Prefab halves (forced, scripts off, 6 min each):
+  E11 M1-M12 -> died after 21 s. E12 M1-M6 -> died after 41 s (spawned in both: M1 Humvee .50, M2 ZIS-151
+  Katyusha, M6 Van PKM). E13 M1 + M2 -> died after 143 s (56 spawned). E14 M2 alone:
+  died after ~10 s (6 s after the first ZIS-151 Katyusha). M2 is the strongest trigger (E11 died 0.6 s after its
+  first M2) but not the only one: E3, E4, E5, E8, E9 spawned no M2. M2's file is the only spawnable vehicle with an
+  empty dynamic body (`<body name="surport" .../>`, no shape) and with a second `<vehicle>` without wheels (bm-14,
+  jointed to the truck). E15 (forced M2, empty body removed in the release copy only) -> died after 41 s: not the empty
+  body. E16 (forced M2, also the launcher's `<vehicle name="bm-14">` turned into a group) -> died after 174 s (52
+  spawned): not the second vehicle either. E17 (original M2 forced, cleanup off: `level.debug.sweep_delete` -1, new):
+  no crash in 5 min wall time, but only 141 s game time (nothing deleted: host 10.8 GB, free RAM ~430 MB, the game
+  crawled; 43 Katyushas): inconclusive (forced-M2 crashes came at 10-174 s game time). Stopped. E18 (forced M2,
+  normal cleanup but the vehicle spawns tagged `nodelete`: debug `level.debug.vehicle_nodelete`) -> NO crash in 12
+  min wall / 346 s game time, 302 Katyushas alive: the trigger is the cleanup DELETING the vehicles. Every forced-M2
+  crash ended with RemoveRoad deleting joints (hinge / ball) whose shapes it had just deleted. v1's rule took a
+  vehicle apart over many frames (shapes incl. wheels / doors / turret first, then empty bodies, then loose joints,
+  the vehicle last). Measured: `Delete(vehicle)` removes all its bodies, shapes, wheels and joints at once (a
+  Katyusha: 2 vehicles, 35 shapes, 23 joints -> 0). Fix (2026-11-27, RemoveRoad.lua): vehicle shapes are never
+  swept one by one; a vehicle is deleted whole once its body's far end is behind the line ([CHANGES](CHANGES.md)
+  "Vehicles deleted whole"). E19 (forced M2, the fix, normal cleanup) -> NO crash in 8 min / 329 s game time (115
+  Katyushas spawned, ~94 deletion lines with whole vehicles; the ones left intact, no half-deleted vehicles).
+  E20 (normal game, every spawner on, no debug switch, 20 km, host-only MP, with the fix) -> 20 km (101 segments,
+  645 s game time), NO crash (before the fix: 7 of 7 such runs died within 31 s - 6 min). E21 (same, host + one
+  client, two windows) -> the host finished 20 km; the CLIENT died after 981 s (0xC0000005). The client's log ends
+  with two Immersive_Tank cook-offs (replicated server lines); earlier client crashes ended differently (an NPC
+  grenade on 11-26, segment generation in the first 20 km run): no pattern yet. The client crash is still open.
+* Stacked roadblocks / loot after a fast run (user screenshot 2026-11-27, E21's end: a sign gantry pile): measured.
+  (1) Starvation: during auto-travel the spawners after RandomVehicle got (almost) no spawn slot: from minute 1 to 8
+  no roadblock, building, loot, enemy or sign spawned, then at travel end 8 roadblocks within 1 s, 487 loot, 56 signs
+  (level.segment.loading is true nearly all the time at travel speed; RandomVehicle runs first in script order and
+  takes the short gaps). (2) Markers do NOT move with the world shift (probe: a location, also one spawned with a
+  shape, stayed at x -140.5 through a shift while the world moved 200 m; there is no SetLocationTransform). A marker
+  still waiting at a shift keeps its old absolute place, which is where the next segment of the same layout puts its
+  own marker: two roadblock2 and two roadblock3 spawned on identical positions (bodies 211545 / 212081, 212507 /
+  213578). One marker gives one spawn and is deleted (probe). Fixed 2026-11-27 ([CHANGES](CHANGES.md) "Spawners
+  take turns"): spawn turns + marker shift offset + stale markers swept. In-game check F1 (8 km): no stacked or
+  duplicated bodies, no marker left waiting, BUT the first turns version deadlocked (a spawner refused once whose
+  markers then went stayed "waiting" and blocked everyone served after it: almost nothing spawned until the travel
+  stopped). Fixed (a wait counts only while the spawner still has markers; test_spawnslot covers it). F2 (8 km):
+  every spawner spawned throughout the travel (per 30 s, e.g. loot 2 13 10 0 2 0 3 30, enemies 2 0 4 0 3 0 7 9).
+* Slab over a ditch in RoadSegmentM6 (user screenshot 2026-11-27, "town" with farms): the original level's hidden
+  floor ("bedrock" voxagon, sand:cliff) reaches over the ditch there; same in 9dde6dd. Measured in game: the original
+  voxagon and our plates (lighten_terrain.py) are solid on the same ground, to one 10 cm cell along the edges (ray
+  grid, 24381 cells of 0.25 m: 284 edge cells only in the plates, none only in the original). Found on the way:
+  the plates' top is 10 cm LOWER than the original floor's (44.31 vs 44.41; the tool's "top at the same height" is
+  off by half the plate thickness). Fixed 2026-11-27 ([CHANGES](CHANGES.md) "Hidden-floor plates at the original
+  height"); re-measured: plates and original voxagon both y 43.971 .. 44.211.
+  Still open: whether other content taken apart the same way (jointed non-vehicle props, ropes) can trigger it too
+  (the wreck-only and car-only runs passed 20 km; M2 is by far the fastest trigger).
   **Local hunt 2026-11-20/21 (MCP bridge, two-window MP test, debug auto-travel started with the ConfigMenu hook
   `level.debug.perftest_request = "travel:<km>"`):** the test windows close without a dump (`teardown_modtest.exe`
   writes none), at random times from ~30 s to 25 min, whatever was switched off; free RAM was often 100-500 MB (two

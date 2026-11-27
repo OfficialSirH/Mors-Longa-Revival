@@ -522,3 +522,100 @@ Behaviour changes decided by the user:
   deleted / spawned / changed into the game's log (also on clients), so a crash report shows the last frames. No
   gameplay change; take it out again with `tools/porting/add_delete_log.py --remove` once the physics crash is found
   (docs/STATUS.md "Engine crash in physics").
+* Server effects moved to the clients (user OK 2026-11-26, "Yes, all four"; performance / network, no gameplay
+  change). The teardown-modding skill measured that every server-side `SpawnParticle`, `PointLight`, `PlayLoop`
+  and `DrawBodyOutline` call is sent to every client, one call at a time. These made such calls every frame:
+  * enemy chase / convoy cars (`vehicles/operators/*.lua`): damage smoke, pre-explosion fire, the dying car's fire
+    light, outlines and smoke, radio, sirens, the explosion's ~300 spark / debris particles;
+  * burning car debris (`world/Debri.lua`), heli wreck smoke and fire loop (`vehicles/aircraft/heliCrashSmoke.lua`),
+    RPG rocket exhaust and impact burst (`weapons/guns/grenade.lua`), jet bus exhaust and engine loop
+    (`vehicles/cars/bus/jet.lua`), GAZ-24 militia siren (`radio_car2.lua`).
+  Now the server says which effect is on (the script's `shared`, written only when it changes) or sends one
+  `ClientCall` for a one-time burst, and each client makes the effect with the v1 code and its own sounds
+  (`vehicleOperatorCoop.lua` OpFx for the cars). Visible differences: the random parts (particle directions, which
+  siren a car starts with) differ per player; the jet bus throttle bar moves in 1 % steps and its exhaust / sound
+  in 5 % steps. One-shot sounds (explosions, clicks) stay on the server (one message per event). Left: GAZ-24 EVF
+  (door beep never shipped, hood loop ~1 s). Tests: `test_operators`, `test_props`, `test_jet`, `test_evf`.
+* Synced registry keys written only when they change (2026-11-26, performance): `level.distancetraveled`,
+  `level.difficultycoef` (GenerateRoad.lua; the float is written again at each half-integer, so the stored int is
+  the same), `level.InfiniteFuel` (Fuel.lua), `game.tool.extinguisher.group` (inventory.lua). Each synced write goes
+  to every client; a player joining later still gets the current value (measured 2026-11-26).
+* World shift and cleanup skip negative handles (2026-11-26): on the host, the server's `FindBodies("", true)` also
+  lists the host's own client-side entities (player models, held tool, third-person gun copies, local hitboxes;
+  measured: 50 bodies in an empty level). The shift moved them 200 m and the cleanup could delete them; their own
+  scripts place them from the player every frame. `GenerateRoad.lua ReturnToShadowVolume`, `RemoveRoad.lua
+  SweepCheck`. No crash link found (a server delete of one stayed local and did not crash the game).
+* Big ground voxagons cut into tiles (2026-11-26, user: shooting the ground around RoadSegmentM4's bridge lagged a
+  lot). `tools/porting/segment_pieces.py` clips voxagons over 200k box cells into grid tiles (M4's cliffs were one
+  44.6M-cell shape; a few rifle holes cost frames of up to 2.5 s). Looks the same: in-game comparison gave the same
+  voxels and colours, ~1 % of the voxels along an outline sit one voxel differently. `SegmentPieces.lua`
+  regenerated (5736 -> 5997 pieces). docs/PERFORMANCE.md "Shooting lag on big ground".
+* Roadside decor made by each player's game (2026-11-26, user: "try out the client side decor"; performance).
+  The decor (DecorParts.lua, ~3300 bush / rock pieces per segment) was 90 % of the level's shapes and purely visual.
+  `world/generation/ClientDecor.lua`: the server publishes each segment's decor in `shared.decor` once the segment
+  file has spawned; every game (the host's client half too) spawns its own copy as client-side entities, one chunk
+  per frame, and deletes it 250 m behind the rearmost player. The world shift carries it (a client's static shapes
+  move with the world body: measured). Visible differences: the "Foliage Density" option is now each player's own
+  (it was the host's for everyone) and the random thinning differs per player; bushes inside buildings are also
+  cleared when the decor arrives after the building (v1 deleted the building's vegRemove trigger at once, so later
+  decor stayed inside). `BuildingGrassRemover.lua` keeps the trigger (tagged vegDone) and handles server shapes
+  only; also fixed its `table.remove` inside `pairs`, which skipped shapes. The start area's bushes are part of
+  the level file and stay server-side until the cleanup reaches them. Measured in the two-window test after 1 km
+  (6 segments, 4 shifts): server shapes 5768 (no decor), each game ~9000-9400 decor shapes of its own, the host's
+  and the client's decor at the same place (x -347..392, mean height 4.00). Test: `test_decor.lua`.
+* Random buildings only on level ground (user OK 2026-11-26, "Ground check"; original-mod bug, same in 9dde6dd: a
+  gas station "floating over this overpass"). `RandomBuilding.lua` put a building at its marker plus a random
+  offset of up to 9 m, unchecked; RoadSegmentM4's only marker is ~19 m from its 3.5 m deep floodway, so a long
+  building could hang over the drop. `PickBuildingSpot`: the ground under the chosen spot and on a 12 m ring around
+  it (static, colliding shapes; this game's own client-side shapes and veg ignored) must be within 1 m of the
+  ground under the marker; up to 6 random offsets, else the marker itself. A bridge deck or another building above
+  the spot also fails the check, so random buildings no longer land under decks or on earlier buildings. Checked in
+  game: the lookup finds the ground (3.70) and the gas station's roof where it stands. Test:
+  `test_buildingspot.lua`.
+* Shapes spawned several times in one place (user 2026-11-26: "those over-road billboards seem to spawn multiple in
+  the same place"; introduced by the 2026-11-15 gradual generation, not an original-mod bug). split_heavy.py moved
+  children of a segment's groups into parts, each part repeating its ancestor chain; where an ancestor was a shape
+  (a gantry's beam with its lights / poles, a building model with its windows) every such part spawned that shape
+  again, and merge_joint_parts.py (2026-11-20) brought some back with a second copy of the ancestor. 109 shapes in
+  2-9 copies, 74 dynamic (L1 / L2 gantry beams x8, which collided and collapsed into a pile; M7 building3 x9; M6, B1,
+  F, 1237, 3, M4, M5). `tools/porting/fix_shape_ancestors.py` folds identical shape siblings and merges such parts
+  back into their segment (listed in parts_merged.txt), checks every shape is spawned exactly once and none is lost;
+  SegmentPieces.lua (5997 -> 5370 pieces, 1629M -> 1547M cells) and the chunks regenerated. A scan of what is really
+  spawned (chunks + pieces) finds no shape twice. Not yet looked at in game.
+* Debug auto-travel (2026-11-26, user): the player collides with nothing and takes no damage while travelling
+  (`CollisionMask` 0, `godMode`; the previous values restored at the end): a pile of fallen props pinned the host and
+  stopped a crash-hunt run. Test: test_travel.lua.
+
+* Vehicles deleted whole (2026-11-27, MP crash; bisect in docs/STATUS.md "Spawner bisect"). The cleanup
+  (`RemoveRoad.lua`, v1's rule) took a vehicle behind the deletion line apart over many frames: its shapes (wheels,
+  doors, turret, launcher) one by one, then its empty bodies, then the joints left without shapes, the vehicle
+  itself last. In a multiplayer session (also a host alone) that crashed the game (access violation in the
+  physics step); single-player never did. Now the shape sweep leaves vehicle shapes alone and the vehicle sweep
+  deletes a vehicle in one `Delete(vehicle)` once its body's far end is behind the line (measured: that removes
+  all its bodies, shapes, wheels and joints). Same distance and rules as before (nodelete, grace, a player's
+  vehicle); nothing visible changes, a vehicle just no longer loses parts before it goes. Test:
+  test_removeroad.lua.
+* Spawners take turns; late spawns land on their own segment (2026-11-27, user: "Fix both"; regression of the
+  2026-11-14 one-spawn-per-frame slot, not an original-mod bug). User screenshot: a sign gantry pile at the end of a
+  20 km run = 2x roadblock2 and 2x roadblock3 spawned on identical positions. Measured: (1) during fast travel the
+  slot is free only in short gaps (level.segment.loading) and RandomVehicle, first in script order, took them all:
+  from minute 1 to 8 no roadblock, building, loot, enemy or sign spawned, then at the end 8 roadblocks within 1 s,
+  487 loot, 56 signs. (2) Spawn markers (locations) do not move with the world shift, not even inside a body (no
+  SetLocationTransform exists); a marker still waiting at a shift kept its old place, which is where the next
+  segment of the same layout puts its own marker. Now (`world/generation/SpawnSlot.lua`): the spawner that waited
+  longest since its last spawn gets the free slot (`SpawnSlotFree(name)`, `SegmentLoading(name)`); each world shift
+  adds its distance to the tag `ml_shift` of every waiting spawn marker (`ShiftMarkers`, GenerateRoad) and the
+  spawners read `MarkerTransform()` (RandomBuilding, RandomVehicle, RandomLoot, RandomRoadSign, RandomEnemy,
+  RandomDeceasedBurnt, RandomVehicleEnemy); the cleanup deletes waiting spawn markers whose (corrected) place is
+  behind the deletion line, so a late spawn never lands where the ground is gone. What spawns and the chances are
+  unchanged; only when, during fast travel. Tests: test_spawnslot.lua (new), test_generateroad.lua,
+  test_removeroad.lua.
+* Hidden-floor plates at the original height (2026-11-27, user: "Yes, fix it"; our 2026-11-14 regression, found while
+  checking a user screenshot of RoadSegmentM6). lighten_terrain.py placed each plate at top - thickness, taking a
+  .vox model's origin as its bottom; the engine centres a vox model on its height too (measured: a 2-voxel plate at
+  y 0 spans -0.1..+0.1, the original bedrock voxagon 0..+0.2). All 3234 bedrock plates (2 voxels thick) sat 10 cm
+  below the original floors; 1-voxel plates were right. `tools/porting/fix_plate_height.py` raised them in the part
+  files (y 0 -> 0.1, idempotent), lighten_terrain.py now adds floor(thick / 2) voxels, SegmentPieces.lua regenerated
+  (only the 3234 plate lines changed; chunks unchanged). Re-measured in game against the original voxagon: same
+  height (43.971 .. 44.211 both). The slab over the ditch in the screenshot is the original level's (same outline
+  in 9dde6dd).

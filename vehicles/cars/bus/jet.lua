@@ -34,7 +34,13 @@ function server.tick(dt)
 	end
 
 	JetTick(dt)
-	shared.jetThrottle, shared.jetTarget = jetThrottle, jetTargetThrottle
+	-- (2026-11-26, performance) shared is sent to every client on each change: the bar's values are rounded to 1 %
+	-- (the throttle ramps 25 % a second), and the exhaust / engine sound (client.tick) gets a 5 % step
+	local thr = math.floor(jetThrottle * 100 + 0.5) / 100
+	if shared.jetThrottle ~= thr then shared.jetThrottle = thr end
+	if shared.jetTarget ~= jetTargetThrottle then shared.jetTarget = jetTargetThrottle end
+	local fx = (GetJetHealth() >= jetHealthThreshold and not jetBroken) and math.floor(jetThrottle * 20 + 0.5) / 20 or 0
+	if shared.jetFx ~= fx then shared.jetFx = fx end
 end
 
 function server.update(dt)
@@ -43,6 +49,25 @@ end
 
 function client.init()
 	v=FindVehicle()
+	jetLoop = LoadLoop("MOD/vehicles/cars/bus/engine_exterior.ogg")
+end
+
+-- (2026-11-26, performance) exhaust smoke and engine loop made by each client (v1 JetTick, run on the server, sent
+-- every call to every client); the jet shape and its two local points come from the server (shared.jetFxPts)
+function client.tick(dt)
+	local thr, pts = shared.jetFx or 0, shared.jetFxPts
+	if thr <= 0 or not pts or not IsHandleValid(pts.jet) then return end
+	local jetT = GetShapeWorldTransform(pts.jet)
+	local jetWorldExhaustPos = TransformToParentPoint(jetT, pts.exhaust)
+	local jetWorldForwardDir = TransformToParentVec(jetT, Vec(0,-1))
+	ParticleReset()
+	ParticleType("smoke")
+	ParticleColor(0.9, 0.9, 0.9)
+	ParticleAlpha(0.2,0.5)
+	ParticleRadius(0.1, 2)
+	ParticleDrag(0.1)
+	SpawnParticle(jetWorldExhaustPos, VecScale(jetWorldForwardDir,-5*thr), 10*thr)
+	PlayLoop(jetLoop, TransformToParentPoint(jetT, pts.center), 2*thr)
 end
 
 function client.draw(dt)
@@ -69,7 +94,7 @@ function JetInit()
 
 	jetLocalExhaustPos=TransformToLocalPoint(jetT,GetTriggerTransform(FindTrigger('exhaust')).pos)
 
-	jetLoop = LoadLoop("MOD/vehicles/cars/bus/engine_exterior.ogg")
+	shared.jetFxPts = { jet = jet, exhaust = jetLocalExhaustPos, center = jetLocalCenterPos }
 	lastJetHealth = GetJetHealth() -- (v2) v1 left it nil until the first update (nil compare if the jet starts damaged)
 end
 RPM = 1000*math.pi/3
@@ -82,20 +107,7 @@ function JetTick(dt)
 			jetThrottle = jetThrottle + math.min(dThrottle, 0.25*dt)
 		end
 
-		local jetT = GetShapeWorldTransform(jet)
-		local jetWorldExhaustPos = TransformToParentPoint(jetT,jetLocalExhaustPos)
-		local jetWorldForwardDir = TransformToParentVec(jetT,Vec(0,-1))
-
-		ParticleReset()
-		ParticleType("smoke")
-		ParticleColor(0.9, 0.9, 0.9)
-		ParticleAlpha(0.2,0.5)
-		ParticleRadius(0.1, 2)
-		ParticleDrag(0.1)
-		SpawnParticle(jetWorldExhaustPos, VecScale(jetWorldForwardDir,-5*jetThrottle), 10*jetThrottle)
-		
-		local jetWorldCenterPos = TransformToParentPoint(jetT,jetLocalCenterPos)
-		PlayLoop(jetLoop,jetWorldCenterPos,2*jetThrottle)
+		-- (2026-11-26) exhaust smoke and engine loop: client.tick (shared.jetFx)
 	else
 		jetThrottle=0
 	end

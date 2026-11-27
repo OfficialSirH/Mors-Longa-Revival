@@ -2,7 +2,9 @@
 -- pieces (tools/porting/segment_pieces.py, SegmentPieces.lua) spawned from the frame after the segment within a
 -- per-frame box-cell budget, then its roadside decor (split_decor.py, DecorParts.lua) one part per frame; waiting
 -- entries follow a world shift; decor skipped when switched off or on Nightmare; level.segment.loading set while
--- entries wait; option "Low Detail Rocks" picks the rock pieces' low-detail elements. Also SpawnSlot.lua.
+-- entries wait; (2026-11-26) the decor is each game's own: published in shared.decor when the segment file has
+-- spawned, spawned by ClientDecor.lua's client tick one chunk per frame, thinned, cleared in vegRemove triggers and
+-- deleted far behind; option "Low Detail Rocks" picks the rock pieces' low-detail elements. Also SpawnSlot.lua.
 -- Run from the repo root with Lua 5.1: lua5.1 tools/porting/tests/test_decor.lua
 
 function Vec(x,y,z) return {x or 0,y or 0,z or 0} end
@@ -26,9 +28,18 @@ function GetEntityType() return "shape" end
 function HasTag() return false end
 spawned = {}
 function Spawn(xml, t) spawned[#spawned + 1] = { xml = xml, pos = VecCopy(t.pos) } return {} end
-server, client = {}, {}
+server, client, shared = {}, {}, {}
+-- (2026-11-26) ClientDecor.lua: world body at WBX (it only moves along x in the mod), players at PX
+WBX, PX = 0, 0
+function VecSub(a, b) return { a[1] - b[1], a[2] - b[2], a[3] - b[3] } end
+function VecAdd(a, b) return { a[1] + b[1], a[2] + b[2], a[3] + b[3] } end
+function GetBodyTransform() return Transform(Vec(WBX, 0, 0)) end
+function TransformToLocalTransform(a, b) return Transform(VecSub(b.pos, a.pos), b.rot) end
+function TransformToParentTransform(a, b) return Transform(VecAdd(a.pos, b.pos), b.rot) end
+function Players() local done = false return function() if done then return nil end done = true return 1 end end
+function GetPlayerTransform() return Transform(Vec(PX, 0, 0)) end
 
-for _, f in ipairs({ "world/generation/DecorParts.lua", "world/generation/SegmentPieces.lua",
+for _, f in ipairs({ "world/generation/DecorParts.lua", "world/generation/ClientDecor.lua", "world/generation/SegmentPieces.lua",
 		"world/generation/GenerateRoad.lua", "world/generation/SpawnSlot.lua" }) do
 	local src = io.open(f, "rb"):read("*a"):gsub("\r", "")
 	src = src:gsub("([^\n]*)", function(l) if l:match("^%s*#") then return "" end return l end)
@@ -91,32 +102,11 @@ end
 check(ok, "every frame spawns >= 1 piece and stays within the budget (" .. frame .. " frames)")
 check(first.pos[1] == 150 and first.xml:find("^<prefab") ~= nil, "pieces spawn at the segment as full prefab xml")
 check(R["level.segment.loading"] == false, "pieces in: segment loaded (spawners need not wait for the decor)")
-local nd = #DECOR_PARTS["RoadSegment1"]
-local most = 0
-for _ = 1, nd + 2 do
-	local before = #spawned
-	frames(1)
-	most = math.max(most, #spawned - before)
-end
-check(spawned[#pieces1 + 1].xml:find("RoadSegment1_left_1") ~= nil, "then the decor, first chunk")
-check(most <= 2, "at most two decor chunks per frame")
-check(#spawned == #pieces1 + nd and R["level.debug.parts_waiting"] == 0, "all in")
--- (2026-11-17) the next segment's ground goes before the previous segment's decor still waiting
-spawned = {}
-QueueDecor("RoadSegment1", Transform(Vec(0, 0, 0)))
-while #spawned < #pieces1 do frames(1) end
-check(#VegQueue > 0, "segment 1's decor still waiting")
-QueueDecor("RoadSegment2", Transform(Vec(200, 0, 0)))
-local before = #spawned
-local decorWhilePieces = false
-while #DecorQueue > 0 do
-	frames(1)
-	for k = before + 1, #spawned do if spawned[k].xml:find("/decor/") and #DecorQueue > 0 then decorWhilePieces = true end end
-	before = #spawned
-end
-check(not decorWhilePieces and #VegQueue > 0, "a new segment's pieces go before the old decor still waiting")
-frames(3000)
-VegQueue = {}
+frames(50)
+local anyServerDecor = false
+for _, s in ipairs(spawned) do if s.xml:find("/decor/") then anyServerDecor = true end end
+check(not anyServerDecor and #VegQueue == 0 and R["level.debug.parts_waiting"] == 0,
+	"(2026-11-26) the server spawns no decor (each game's own: ClientDecor.lua)")
 
 -- a world shift while entries wait
 spawned = {}
@@ -170,7 +160,9 @@ for k, s in ipairs(spawned) do
 	else lastPiece = k end
 end
 check(nChunks == 1 and firstChunk == #SEGMENT_PIECES["RoadSegment1"] + 1
-	and lastPiece < firstChunk and firstDecor > lastChunk, "segment: all its static pieces, then its file chunks, then its decor")
+	and lastPiece < firstChunk and firstDecor == nil, "segment: all its static pieces, then its file chunks; no server decor")
+local pub = shared.decor and shared.decor[#shared.decor]
+check(pub and pub.seg == "RoadSegment1" and pub.x == 0, "the file's turn publishes the segment's decor (shared.decor)")
 check(registered == 1 and enemies == 6 and RoadgenPending == true, "the file's turn: scripts registered, enemies with the override, pulse pending")
 check(fileEntities == 2 * nChunks, "the after-spawn work gets every chunk's entities (" .. nChunks .. " chunks)")
 -- a segment cut into several chunks: one chunk per frame, the work once, after the last
@@ -194,10 +186,77 @@ end
 Spawn = realSpawn
 R["savegame.mod.difficulty"] = "nightmare"
 spawned = {}
+local published = #shared.decor
 QueueSegment("RoadSegment2", Transform(Vec(0, 0, 0)))
 frames(3000)
-check(#spawned == #SEGMENT_PIECES["RoadSegment2"] + 1, "Nightmare: the pieces and the file (fix: v1 port spawned only the file), no decor")
+check(#spawned == #SEGMENT_PIECES["RoadSegment2"] + 1 and #shared.decor == published,
+	"Nightmare: the pieces and the file (fix: v1 port spawned only the file), no decor published")
 R["savegame.mod.difficulty"] = "normal"
+
+-- (2026-11-26) the client side: ClientDecor.lua
+do
+	local deleted, live, bounds, triggers, inTrigger = {}, {}, {}, {}, {}
+	local nextH = -1000
+	local saveSpawn, saveType, saveTag = Spawn, GetEntityType, HasTag
+	Spawn = function(xml, t)
+		spawned[#spawned + 1] = { xml = xml, pos = VecCopy(t.pos) }
+		local out = {}
+		for i = 1, 10 do nextH = nextH - 1 live[nextH] = true bounds[nextH] = t.pos[1] out[i] = nextH end
+		return out
+	end
+	GetEntityType = function() return "shape" end
+	HasTag = function(h, tag) return tag == "veg" end
+	Delete = function(h) deleted[#deleted + 1] = h live[h] = nil end
+	IsHandleValid = function(h) return live[h] == true or triggers[h] ~= nil end
+	GetShapeBounds = function(h) return Vec(bounds[h] - 5, 0, 0), Vec(bounds[h] + 5, 1, 0) end
+	FindTriggers = function(tag) local o = {} for t in pairs(triggers) do o[#o + 1] = t end return o end
+	GetTriggerBounds = function(t) return Vec(triggers[t] - 10, 0, 0), Vec(triggers[t] + 10, 0, 0) end
+	IsShapeInTrigger = function(t, s) return inTrigger[s] == t end
+	local now = 0
+	GetTime = function() return now end
+	Settings = Settings or { performance = { visual = {} } }
+	Settings.performance.visual.foliage_percentage = { value = 0 }   -- keep everything (thinning tested below)
+	shared.decor = { { id = 1, seg = "RoadSegment1", x = 100, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1 } }
+	WBX, PX = 0, 0
+	spawned = {}
+	local nd = #DECOR_PARTS["RoadSegment1"]
+	ClientDecorTick()
+	check(#spawned == 1 and spawned[1].xml:find("RoadSegment1_left_1") and spawned[1].pos[1] == 100,
+		"client: first chunk at the published transform")
+	for i = 1, nd + 3 do now = now + 0.1 ClientDecorTick() end
+	check(#spawned == nd and #CDChunks == nd, "client: one chunk per frame, all " .. nd .. " in")
+	-- a building appears: its vegRemove trigger clears this game's decor inside it
+	local victim = CDChunks[1].shapes[1]
+	triggers[77] = 100
+	inTrigger[victim] = 77
+	now = now + 1
+	ClientDecorTick()
+	check(not live[victim] and #CDChunks[1].shapes == 9, "client: decor inside a building's trigger deleted")
+	-- the world shifts 200 m (the world body carries the decor): nothing deleted yet
+	WBX, PX = -200, -200
+	now = now + 1
+	ClientDecorTick()
+	check(#CDChunks == nd, "client: after a world shift (world body moved) the decor stays")
+	-- the rearmost player drives on: far behind -> deleted, two chunks per check
+	PX = -200 + 100 + 5 + 251
+	now = now + 1
+	ClientDecorTick()
+	check(#CDChunks == nd - 2, "client: far behind -> two chunks deleted per check")
+	for i = 1, nd do now = now + 1 ClientDecorTick() end
+	check(#CDChunks == 0, "client: all deleted in the end")
+	-- thinning with this player's foliage density (v1 rule: random < density / 2)
+	Settings.performance.visual.foliage_percentage.value = 2   -- deletes every veg shape
+	triggers = {}
+	shared.decor[2] = { id = 2, seg = "RoadSegment1", x = 400, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1 }
+	PX, WBX = 0, 0
+	deleted = {}
+	now = now + 1
+	ClientDecorTick()
+	check(#deleted == 10 and #CDChunks == 0, "client: this player's foliage density thins the decor (empty chunk not kept)")
+	Spawn, GetEntityType, HasTag = saveSpawn, saveType, saveTag
+	Settings.performance.visual.foliage_percentage = nil
+	GetTime = function() return 0 end
+end
 
 -- (2026-11-15 fix) a deleted PuzzlePiece trigger is still listed until the end of the frame (server.update runs 2-3
 -- times per frame below 60 FPS): it must not queue its segment again

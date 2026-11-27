@@ -21,10 +21,14 @@ assert(#apiNames > 500, "script_defs.lua not found or unreadable")
 
 local function check(cond, msg) if not cond then error("FAIL: " .. msg, 2) end print("ok  " .. msg) end
 
-local function run(path)
+-- (2026-11-26) effects the server must no longer call (each call was sent to every client): vehicleOperatorCoop OpFx
+local EFFECTS = { SpawnParticle = true, PointLight = true, PlayLoop = true, DrawBodyOutline = true }
+
+local function run(path, health)
 	local env = {}
 	setmetatable(env, { __index = _G })
 	local called, clientViolations, drives = {}, {}, {}
+	local serverFx = {}
 	local inServer = false
 	for _, n in ipairs(apiNames) do
 		-- functions that return lists (FindShapes, GetBodyShapes, GetJointedBodies, ...) get an empty list
@@ -32,6 +36,7 @@ local function run(path)
 		env[n] = function(...)
 			called[n] = (called[n] or 0) + 1
 			if inServer and CLIENT_ONLY[n] then clientViolations[n] = true end
+			if inServer and EFFECTS[n] then serverFx[n] = (serverFx[n] or 0) + 1 end
 			if list then return {} end
 			return 0
 		end
@@ -61,7 +66,11 @@ local function run(path)
 	env.FindVehicle = function() return 5 end
 	env.FindBody = function() return 6 end
 	env.GetVehicleBody = function() return 6 end
-	env.GetVehicleHealth = function() return 1 end
+	env.GetVehicleHealth = function() return health or 1 end
+	env.shared = {}
+	env._G = env -- in-game _G is the script's own global table
+	env.clientCalls = {}
+	env.ClientCall = function(p, fn, ...) env.clientCalls[#env.clientCalls + 1] = { p, fn, ... } end
 	env.GetVehicleTransform = function() return env.Transform({0,0,0}) end
 	env.GetBodyTransform = function() return env.Transform({0,0,0}) end
 	env.GetBodyVelocity = function() return {5,0,0} end
@@ -106,7 +115,7 @@ local function run(path)
 	env.server.init()
 	for i = 1, 120 do env.server.update(1/60) env.server.tick(1/60) end
 	inServer = false
-	return env, called, clientViolations, drives
+	return env, called, clientViolations, drives, serverFx
 end
 
 for _, f in ipairs({ "vehicles/operators/chaseOperator.lua", "vehicles/operators/chaseOperatorTransport.lua",
@@ -124,5 +133,34 @@ for _, f in ipairs({ "vehicles/operators/chaseOperator.lua", "vehicles/operators
 	check(#drives == before and env.OpFinished, f .. ": idle after queueRemoval")
 	check(not env.deleted[900] and env.reg["level.script_remover.queue.count"] == 1
 		and env.reg["level.script_remover.queue.1"] == 900, f .. ": queues its own script entity (never deletes itself)")
+end
+-- (2026-11-26) a damaged car (health 0.8): the server only names the effects, each client draws them
+for _, f in ipairs({ "vehicles/operators/chaseOperator.lua", "vehicles/operators/chaseOperatorTransport.lua",
+                     "vehicles/operators/ConvoyOperations.lua", "vehicles/operators/ConvoyOperatorTransport.lua" }) do
+	local env, called, _, _, serverFx = run(f, 0.8)
+	check(next(serverFx) == nil, f .. ": no particle / light / loop / outline calls on the server")
+	check(env.shared.opfxv == 5, f .. ": shared.opfxv = the car")
+	check(type(env.shared.opfx) == "string" and env.shared.opfx ~= "", f .. ": shared.opfx names the effects (" ..
+		tostring(env.shared.opfx) .. ")")
+	if f:find("chaseOperator.lua", 1, true) or f:find("ConvoyOperations", 1, true) then
+		check(env.shared.opfx:find("smokedmg", 1, true), f .. ": damaged car -> smokedmg")
+	end
+	env.shared.opfx = "smokedmg"
+	local before = called.SpawnParticle or 0
+	env.client.tick(1/60)
+	check((called.SpawnParticle or 0) > before, f .. ": client.tick spawns the smoke")
+	local loops = called.PlayLoop or 0
+	env.shared.opfx = "fxDying"
+	env.shared.opfxb = { 6, 7 }
+	local pl = called.PointLight or 0
+	env.client.tick(1/60)
+	check((called.PointLight or 0) == pl + 1 and (called.DrawBodyOutline or 0) == 2, f .. ": fxDying = light + outlines")
+	env.client.opFxOnce("fxBoom")
+	check((called.SpawnParticle or 0) > before + 300, f .. ": fxBoom = sparks + debris on the client")
+	if f:find("chaseOperator.lua", 1, true) or f:find("ConvoyOperations", 1, true) then
+		env.shared.opfx = "fxSiren1"
+		env.client.tick(1/60)
+		check((called.PlayLoop or 0) == loops + 1, f .. ": client plays the siren")
+	end
 end
 print("all operator tests passed")

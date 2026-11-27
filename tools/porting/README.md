@@ -61,7 +61,7 @@ is the only one of this table still run (from `tools/porting/`).
   `HasTag`/`IsHandleValid`/`InputPressed` etc. to false where a test depends on it.
 * Tests: `test_compat`, `test_gunnet`, `test_goreai`, `test_npcview`, `test_generateroad`, `test_removeroad`,
   `test_travel`, `test_operators`, `test_vehicleevents`, `test_props`, `test_shop`, `test_tutorial`, `test_menu`,
-  `test_horde`, `test_sitting`, `test_steeringwheel`, `test_door`, `test_vehiclescripts`, `test_evf`, `test_jet`, `test_mountedgun`, `test_avf_cannon`, `test_immersive_tank`, `test_heli`, `test_sitter`, `test_newlevel` (MP new run), `test_invtools` (per-player tools vs sandbox.lua), `test_gunparts` (other players' guns), `test_gun3p` (third-person gun copy), `test_infinitemag` (fake Infinite magazine), `test_slot4` (key 4 cycles slot 4), `test_mpleads` (host perks, fuel money, ambush target, server gravity), `test_decor` (segment pieces queue, spawn slot), `test_npcperf` (NPC per-tick cuts: bones, nav registry, path state, heli search; call profiler), `test_invsave` (inventory save cache), `test_shiftprobe` (debug shift probe: what a machine sees at a world shift), `test_kitseed` (starter kit seed), `test_meleenet` (other players' melee weapons: pose, swing, sounds), `test_npcprobe` (debug NPC sync readout, server sound test), `test_buildprobe` (debug building sync readout). Run all after every change:
+  `test_horde`, `test_sitting`, `test_steeringwheel`, `test_door`, `test_vehiclescripts`, `test_evf`, `test_jet`, `test_mountedgun`, `test_avf_cannon`, `test_immersive_tank`, `test_heli`, `test_sitter`, `test_newlevel` (MP new run), `test_invtools` (per-player tools vs sandbox.lua), `test_gunparts` (other players' guns), `test_gun3p` (third-person gun copy), `test_infinitemag` (fake Infinite magazine), `test_slot4` (key 4 cycles slot 4), `test_mpleads` (host perks, fuel money, ambush target, server gravity), `test_decor` (segment pieces queue, spawn slot), `test_npcperf` (NPC per-tick cuts: bones, nav registry, path state, heli search; call profiler), `test_invsave` (inventory save cache), `test_shiftprobe` (debug shift probe: what a machine sees at a world shift), `test_kitseed` (starter kit seed), `test_meleenet` (other players' melee weapons: pose, swing, sounds), `test_npcprobe` (debug NPC sync readout, server sound test), `test_buildprobe` (debug building sync readout), `test_buildingspot` (random buildings only on level ground), `test_spawnslot` (spawners take turns, marker shift offset). Run all after every change:
   `for t in tools/porting/tests/test_*.lua; do lua5.1 $t || echo "FAIL $t"; done`.
 
 ## Other tools
@@ -77,6 +77,14 @@ is the only one of this table still run (from `tools/porting/`).
   * `segment_pieces.py` – the parts cut into ~2200 pieces (groups into children, rocks / hills into their model
     pieces, rock pieces with a low-detail version) with a box-cell cost -> `world/generation/SegmentPieces.lua`;
     GenerateRoad spawns them under a per-frame budget. Checked (every element of every part once, with its chain).
+    Voxboxes over 200k cells become tiles (starts on the brush repeat), voxagons over 200k cells (2026-11-26) are
+    clipped into grid tiles (same pos / rot / brush / extrude; 5997 pieces, largest 4.57M cells).
+  * `fix_shape_ancestors.py [--dry-run]` (2026-11-26) – puts back parts whose ancestor chain repeats a shape (each such
+    part spawned the shape again: gantry beams x8) and folds identical shape siblings; checks every shape is spawned
+    once. Re-run segment_pieces.py and chunk_segments.py afterwards (5370 pieces).
+  * `fix_plate_height.py [--dry-run]` (2026-11-27) – raises the hidden-floor plates still at y 0 by floor(thick / 2)
+    voxels (the engine centres a vox model on its height; lighten_terrain.py now does it too). Idempotent. Re-run
+    segment_pieces.py and chunk_segments.py afterwards.
 * `tick_audit.py [--top N] [--file path]` – lists scripts with per-frame callbacks and the costly calls in them and
   in the same-file functions they call (level searches, ListKeys, queries, Spawn, string splits, registry
   reads / writes, loops), times the number of XMLs that reference the script. A reading list; real times come

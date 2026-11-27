@@ -18,7 +18,7 @@ function server.init()
 	CrashLight = FindLight("heliCrash", false)
 	local pos = GetLightTransform(CrashLight).pos
 
-	CrashLoop = LoadLoop("MOD/assets/snd/Physics/fire_small.ogg")
+	-- (the fire loop is loaded by each client: client.init)
 
 	local width = 5
 	local points = 20
@@ -39,9 +39,10 @@ function server.init()
 
 end
 
-function server.update()
-
-	if Finished then return end
+-- (2026-11-26, performance) the smoke (one particle per physics step) and the fire loop are made by each client
+-- (client.update / client.tick below): server particles and loops were sent to every client one call at a time.
+-- The server only publishes the wreck's light and whether it still burns (shared, changed twice in its life).
+function SmokeStep()
 	local pos = VecAdd(GetLightTransform(CrashLight).pos, Vec(0, -0.3, 0))
 
 	ParticleReset()
@@ -65,15 +66,31 @@ function server.update()
 
 end
 
+function client.init()
+	CrashLoop = LoadLoop("MOD/assets/snd/Physics/fire_small.ogg")
+end
+
+local function burning()
+	CrashLight = shared.light
+	return shared.burning and CrashLight and CrashLight ~= 0 and IsHandleValid(CrashLight)
+end
+
+function client.update()
+	if burning() then SmokeStep() end
+end
+
+function client.tick()
+	if burning() then PlayLoop(CrashLoop, VecAdd(GetLightTransform(CrashLight).pos, Vec(0, -0.3, 0)), 0.1) end
+end
+
 function server.tick()
 	if not IsHandleValid(CrashLight) then
 		-- (v2) v1 queueRemoval() (pause-menu handle trick) does not work on the server: just stop.
 		Finished = true
 	end
+	if shared.light ~= CrashLight then shared.light = CrashLight end
+	if shared.burning ~= not Finished then shared.burning = not Finished end
 	if Finished then return end
-	local pos = VecAdd(GetLightTransform(CrashLight).pos, Vec(0, -0.3, 0))
-
-	PlayLoop(CrashLoop, pos, 0.1)
 
 	if DebugMode then
 		for index, pos in ipairs(DrawPoints) do

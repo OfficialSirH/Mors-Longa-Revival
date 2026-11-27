@@ -345,6 +345,7 @@ end
 
 
 function server.tick(dt)
+	if string.find("," .. GetString("level.debug.off") .. ",", ",tank,", 1, true) then return end -- (DEBUG crash bisect 2026-11-27)
 	if IsHandleValid(tank.id)then
 		local status,retVal = pcall(tick_behaviors)
 		if(not status) then

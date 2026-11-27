@@ -3,6 +3,7 @@ DL_LABEL = "RandomEnemy"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
 #include "SpawnSlot.lua"
+SLOT_NAME = "enemies" -- (2026-11-27) this spawner's name for the slot's turns (SpawnSlot.lua)
 -- (v2) server: spawns NPCs at generated locations.
 #include "../../lib/TDSU/tdsu.lua"
 
@@ -66,9 +67,11 @@ function server.init()
 end
 
 function server.tick()
-	if GetBool("level.segment.loading") then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor)
+	if SegmentLoading(SLOT_NAME) then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor; SpawnSlot.lua)
+	if DebugOff("enemies") then return end -- (DEBUG crash bisect)
 
-	if GetBool(disable_spawning) then
+	-- (2026-11-26, DEBUG crash A/B) level.debug.no_npcs: no NPCs (settable from outside; savegame.mod.* is per mod)
+	if GetBool(disable_spawning) or GetBool("level.debug.no_npcs") then
 		return
 	end
 
@@ -86,7 +89,7 @@ function server.tick()
 	-- local multiplier = GetInt("level.difficultycoef")
 	-- --multiplier = 100
 	for i = 1, #Locations do
-		if not SpawnSlotFree() then return end -- (2026-11-14) one spawn per frame (SpawnSlot.lua)
+		if not SpawnSlotFree(SLOT_NAME) then return end -- (2026-11-14) one spawn per frame (SpawnSlot.lua)
 
 		local Location = Locations[1]
 
@@ -94,7 +97,7 @@ function server.tick()
 
 		-- print("Type:", Type)
 
-		local LocationTrans = GetLocationTransform(Location)
+		local LocationTrans = MarkerTransform(Location)
 		local LocRnd = 1
 		local RotRnd = 180
 		RandomizedPosition = Vec(
@@ -161,7 +164,7 @@ end
 
 function SpawnRandomRagdoll(location, tags)
 
-	local tr = GetLocationTransform(location)
+	local tr = MarkerTransform(location)
 
 	local whichone
 
@@ -243,13 +246,13 @@ function SpawnRandomRagdoll(location, tags)
 	if SpawnBoss then
 		entities = Spawn(bossPrefabs.bosses[Type], tr)
 		SetString("level.debug.what.enemy", tostring(bossPrefabs.bosses[Type]))
-		SetFloat("level.debug.spawned.enemy", GetTime()) TakeSpawnSlot() -- (2026-11-14) readout; SpawnSlot.lua
+		SetFloat("level.debug.spawned.enemy", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 		SpawnBoss = false
 		print("Spawned boss ", Type)
 	elseif whichone then
 		entities = Spawn("MOD/prefabs/spawnables/enemies/" .. whichone .. ".xml", tr)
 		SetString("level.debug.what.enemy", tostring(whichone))
-		SetFloat("level.debug.spawned.enemy", GetTime()) TakeSpawnSlot() -- (2026-11-14) readout; SpawnSlot.lua
+		SetFloat("level.debug.spawned.enemy", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 	end
 
 

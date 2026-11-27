@@ -61,8 +61,76 @@ function client.opCarnageDof(target, dist)
 	OpDofUntil = GetTime() + 0.2
 end
 
+-- (2026-11-26, performance) Effects run on each client, not the server. The server's SpawnParticle / PointLight /
+-- PlayLoop / DrawBodyOutline calls were sent to every client one call at a time, every frame (smoke, siren, radio,
+-- fire light; teardown-modding skill, measured). Now the server only says WHICH effects are on:
+--   OpFx(name)        marks a per-frame effect as on for this frame (name = a global function of the script, e.g.
+--                     "smokedmg"); OpFxCommit() at the end of server.tick writes the set to shared.opfx, only when
+--                     it changed (shared is sent to every client on each change)
+--   OpFxOnce(name)    a one-time effect (the explosion's sparks and debris): one ClientCall to everyone
+--   OpFxBodies(list)  the bodies fxDying outlines (the script's own, from the server's FindBodies)
+-- Each client's half of the script then calls those functions every frame with its own `vehicle` (shared.opfxv),
+-- after loading its own sounds (OpFxClientInit, defined by the script). The functions are the v1 ones, unchanged:
+-- they exist in both halves (the file is loaded in both).
+OpFxNow = {}
+function OpFx(name) OpFxNow[name] = true end
+
+function OpFxCommit()
+	local names = {}
+	for n in pairs(OpFxNow) do names[#names + 1] = n end
+	table.sort(names)
+	local s = table.concat(names, " ")
+	OpFxNow = {}
+	if shared.opfxv ~= vehicle then shared.opfxv = vehicle end
+	if s ~= OpFxLast then
+		OpFxLast = s
+		shared.opfx = s
+	end
+end
+
+function OpFxOnce(name)
+	if shared.opfxv ~= vehicle then shared.opfxv = vehicle end
+	ClientCall(0, "client.opFxOnce", name)
+end
+
+function OpFxBodies(list)
+	local old = shared.opfxb
+	if old and #old == #list then return end
+	shared.opfxb = list
+end
+
+local function opFxRun(name)
+	if not OpFxLoaded then
+		OpFxLoaded = true
+		if OpFxClientInit then OpFxClientInit() end
+	end
+	vehicle = shared.opfxv or 0
+	if vehicle == 0 or not IsHandleValid(vehicle) then return end
+	local f = _G[name]
+	if type(f) == "function" then f() end
+end
+
+function client.opFxOnce(name) opFxRun(name) end
+
+--- (client) the dying car's fire light, smoke and outlines of its bodies (v1, from OperatorTick)
+function fxDying()
+	smoke()
+	PointLight(GetVehicleTransform(vehicle).pos, 1, 0.75, 0.25, 20)
+	for _, b in ipairs(shared.opfxb or {}) do
+		if IsHandleValid(b) then
+			DrawBodyOutline(b)
+			B = GetBodyTransform(b)
+			if smokeBody then smokeBody(b) else smokeall() end
+		end
+	end
+end
+
 function client.tick(dt)
 	if OpDofUntil and GetTime() < OpDofUntil then SetCameraDof(OpDofDist) end
+	local s = shared.opfx
+	if s and s ~= "" then
+		for name in string.gmatch(s, "%S+") do opFxRun(name) end
+	end
 end
 
 --- v1 queueRemoval (masterScriptRemoverAPI) registers a pause menu button to find the script's own handle; that

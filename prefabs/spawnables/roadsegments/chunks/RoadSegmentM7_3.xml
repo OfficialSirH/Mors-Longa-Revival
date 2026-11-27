@@ -6,32 +6,58 @@
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 3.75" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light tags="fxflicker=7" pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 6.85" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 9.95" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 13.05" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
+					<vox pos="10.3 0.2 18.3" rot="0.0 30.0 0.0" texture="8 .4" file="MOD/assets/vox/satelite_dish.vox" />
+					<vox pos="7.2 0.1 16.2" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/antenna.vox" object="antenna1" />
+					<vox pos="2.3 -0.4 17.9" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents1" />
+					<vox pos="1.7 -3.2 21.0" rot="0.0 -90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="side1" />
+					<vox pos="1.8 0.3 12.1" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents2">
+						<voxbox name="roof" pos="2.0 -0.0 0.9" rot="0.0 180.0 -90.0" texture="2 1" size="2 12 19" brush="MOD/assets/vox/ventilation.vox" object="vents2" offset="2 0 0" />
+					</vox>
+					<vox pos="1.2 0.0 7.9" rot="0.0 -90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents3" />
+					<vox pos="10.3 0.1 15.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
+					<vox pos="10.3 0.1 11.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
+					<vox pos="10.3 0.1 7.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
+					<vox pos="10.3 0.1 3.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
 				</voxbox>
+				<vox pos="-1.8 2.9 -10.2" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="4ac" />
+				<group name="props">
+					<vox pos="4.3 0.4 2.1" rot="0.0 -179.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_bed.vox" />
+					<vox pos="4.3 0.4 4.8" rot="0.0 -183.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_bed.vox" />
+					<vox pos="4.3 0.4 7.7" rot="0.0 -180.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_bed.vox" />
+					<vox pos="4.3 0.4 -0.6" rot="0.0 -185.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_bed.vox" />
+					<vox pos="4.3 0.4 -3.5" rot="0.0 -177.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_bed.vox" />
+					<vox pos="4.3 0.4 -6.4" rot="0.0 -179.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_bed.vox" />
+				</group>
 			</vox>
 			<vox pos="-18.5 0.0 8.6" rot="0.0 90.0 0.0" texture="8 0.3" file="MOD/assets/vox/quarantine.vox" object="building3">
 				<voxbox name="roof" pos="5.9 4.3 10.09999" rot="0.0 -180.0 0.0" texture="2 1" size="118 2 202" brush="MOD/main/Building Components/ceilings + roofs/simple_metal_roof.vox" offset="2 0 0">
@@ -40,42 +66,123 @@
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 6.85" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 9.95" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 13.05" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light tags="fxflicker=7" pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 					<voxbox name="lightbulb" pos="5.9 -0.5 16.15" rot="0.0 0.0 0.0" texture="2 1" prop="true" size="1 2 1" material="glass" color="1 1 .5" pbr="0 0 0 2">
 						<rope name="cable" pos="0.05 -0.2 0.05">
 							<location pos="0.0 0.4 0.0" />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
+					<vox pos="10.3 0.2 18.3" rot="0.0 30.0 0.0" texture="8 .4" file="MOD/assets/vox/satelite_dish.vox" />
+					<vox pos="7.2 0.1 16.2" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/antenna.vox" object="antenna1" />
+					<vox pos="2.3 -0.4 17.9" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents1" />
+					<vox pos="1.7 -3.2 21.0" rot="0.0 -90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="side1" />
+					<vox pos="1.8 0.3 12.1" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents2">
+						<voxbox name="roof" pos="2.0 -0.0 0.9" rot="0.0 180.0 -90.0" texture="2 1" size="2 12 19" brush="MOD/assets/vox/ventilation.vox" object="vents2" offset="2 0 0" />
+					</vox>
+					<vox pos="1.2 0.0 7.9" rot="0.0 -90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents3" />
+					<vox pos="10.3 0.1 15.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
+					<vox pos="10.3 0.1 11.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
+					<vox pos="10.3 0.1 7.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
+					<vox pos="10.3 0.1 3.4" rot="0.0 180.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="vents4" />
 				</voxbox>
 				<group name="props">
 					<instance pos="2.7 0.4 8.2" rot="0.0 170.0 0.0" file="MOD/assets/vox/ummilitarycrate.xml" />
 					<instance pos="2.7 1.1 8.2" rot="0.0 175.0 0.0" file="MOD/assets/vox/ummilitarycrate.xml" />
 					<instance pos="3.1 1.2 -9.0" rot="-60.0 -180.0 0.0" file="MOD/assets/vox/ummilitarycrate.xml" />
 					<instance pos="-1.7 1.2 -9.0" rot="-60.0 -180.0 0.0" file="MOD/assets/vox/ummilitarycrate.xml" />
+					<vox pos="-2.3 0.4 5.7" rot="0.0 1.0 0.0" texture="8 .4" prop="false" file="MOD/assets/warzone/interior_props.vox" object="table" />
+					<vox pos="-2.3 0.4 1.1" rot="0.0 1.0 0.0" texture="8 .4" prop="false" file="MOD/assets/warzone/interior_props.vox" object="table" />
+					<vox pos="-2.3 0.4 -4.1" rot="0.0 1.0 0.0" texture="8 .4" prop="false" file="MOD/assets/warzone/interior_props.vox" object="table" />
+					<vox pos="-2.7 0.4 -2.7" rot="0.0 171.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-1.7 0.4 -2.7" rot="0.0 -169.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-2.7 0.4 -5.6" rot="0.0 1.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-1.71519 0.4 -5.42635" rot="0.0 -19.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-2.7 0.4 -0.4" rot="0.0 1.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-1.71519 0.4 -0.22635" rot="0.0 -19.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-1.7 0.4 2.5" rot="0.0 -169.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-2.7 0.4 2.5" rot="0.0 171.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-2.7 0.4 4.3" rot="0.0 1.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-1.71519 0.4 4.47365" rot="0.0 -19.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-1.7 0.4 7.2" rot="0.0 -169.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="-2.7 0.4 7.2" rot="0.0 171.0 0.0" texture="8 .4" prop="false" file="MOD/assets/furniture/office_murky.vox" object="chair" />
+					<vox pos="4.6 0.4 6.4" rot="0.0 -179.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_mili_crate_1.vox" />
+					<vox pos="1.3 0.4 3.2" rot="0.0 -109.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_mili_crate_1.vox" />
+					<vox pos="4.6 0.4 2.8" rot="0.0 -89.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_riflerack.vox" />
+					<vox pos="4.6 0.4 -0.1" rot="0.0 -89.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_riflerack.vox" />
+					<vox pos="4.6 0.4 -6.3" rot="0.0 -89.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_riflerack.vox" />
+					<vox pos="4.6 0.4 5.3" rot="0.0 -159.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard6" />
+					<vox pos="4.9 1.2 -2.4" rot="0.0 -93.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard4" />
+					<vox pos="4.2 0.4 -4.5" rot="0.0 -73.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard1" />
+					<vox pos="4.2 0.8 -4.5" rot="0.0 -85.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard2" />
+					<vox pos="4.3 1.7 8.0" rot="0.0 -129.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard3" />
+					<vox pos="4.6 0.4 1.45" rot="0.0 5.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard3" />
+					<vox pos="2.2 1.9 2.2" rot="0.0 85.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard4" />
+					<vox pos="2.1 0.5 -0.6" rot="0.0 95.0 0.0" texture="8 .4" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard5" />
+					<vox pos="4.9 0.4 -2.4" rot="0.0 -87.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="4.9 0.4 -4.2" rot="0.0 -89.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="4.4 1.5 -8.6" rot="0.0 -10.0 0.0" file="MOD/assets/vox/crates.vox" object="tiny" />
+					<vox pos="4.6 0.9 -8.6" rot="0.0 111.0 0.0" texture="8 .4" file="MOD/assets/vox/crate_4.vox" />
+					<vox pos="4.3 0.4 8.4" rot="0.0 92.0 0.0" file="MOD/assets/vox/crates.vox" object="large" />
+					<vox pos="1.4 1.7 3.3" rot="0.0 172.0 0.0" file="MOD/assets/vox/crates.vox" object="medium" />
+					<vox pos="3.6 0.4 -7.5" rot="0.0 100.0 0.0" file="MOD/assets/vox/crates.vox" object="tiny" />
+					<vox pos="-4.4 1.1 9.0" rot="0.0 -40.0 0.0" prop="false" file="MOD/assets/vox/crates.vox" object="tiny" />
+					<vox pos="-4.70981 0.4 8.9366" rot="0.0 140.0 0.0" prop="false" file="MOD/assets/vox/crates.vox" object="tiny" />
+					<vox pos="0.8 0.4 -8.6" rot="0.0 -10.0 0.0" file="MOD/assets/vox/small_props.vox" object="barrel1" />
+					<vox pos="2.2 0.4 -8.9" rot="0.0 -180.0 0.0" file="MOD/assets/vox/small_props.vox" object="barrel1" />
+					<vox pos="-3.78038 0.4 9.12679" rot="0.0 80.0 0.0" prop="false" file="MOD/assets/vox/crates.vox" object="tiny" />
+					<vox pos="2.1 0.4 -2.0" rot="0.0 89.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="2.1 0.4 -0.6" rot="0.0 93.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="2.1 0.4 0.8" rot="0.0 86.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="2.1 0.4 2.2" rot="0.0 89.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
 				</group>
+				<vox pos="-1.8 2.9 -10.2" rot="0.0 90.0 0.0" texture="8 .4" file="MOD/assets/vox/ventilation.vox" object="4ac" />
 			</vox>
 			<vox pos="12.09995 0.0 35.29998" rot="0.0 90.0 0.0" file="MOD/assets/vox/quarantine.vox" object="building4">
 				<group name="props">
 					<instance pos="-4.3 0.4 1.2" rot="0.0 160.0 0.0" file="MOD/assets/vox/ummilitarycrate.xml" />
+					<vox pos="4.7 1.5 1.2" rot="0.0 57.0 0.0" texture="8 .4" prop="false" file="MOD/assets/props/toolbox.vox" />
+					<vox pos="4.7 0.4 5.2" rot="0.0 -87.0 0.0" texture="8 .4" prop="true" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="4.7 0.4 3.4" rot="0.0 -89.0 0.0" texture="8 .4" prop="true" file="MOD/assets/vox/airbasevox/airbase_armory_shelf.vox" />
+					<vox pos="5.3 2.9 -2.1" rot="0.0 0.0 90.0" texture="8 .4" prop="false" file="MOD/assets/vox/Props/MISC/poster.vox" />
+					<vox pos="5.3 2.3 -6.2" rot="0.0 0.0 90.0" texture="8 .4" prop="false" file="MOD/assets/vox/airbasevox/airbase_medkit.vox" />
+					<vox pos="4.8 0.4 1.5" rot="0.0 -90.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/kitchen_appartment.vox" object="counter" />
+					<vox pos="4.8 0.4 -0.3" rot="0.0 -90.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/kitchen_appartment.vox" object="counter" />
+					<vox pos="2.6 0.31 -3.6" texture="8 .4" file="MOD/assets/vox/Props/MISC/oil_spill.vox" />
+					<vox pos="4.7 1.2 5.2" rot="0.0 -93.0 0.0" texture="8 .4" prop="true" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard4" />
+					<vox pos="4.0 0.8 2.7" rot="0.0 -75.0 0.0" texture="8 .4" prop="true" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard2" />
+					<vox pos="4.0 0.4 2.7" rot="0.0 -63.0 0.0" texture="8 .4" prop="true" file="MOD/assets/vox/airbasevox/airbase_cardboard.vox" object="Cardboard1" />
+					<vox pos="-0.3 0.6 -6.0" rot="0.0 -110.0 0.0" prop="true" file="MOD/assets/vox/small_props.vox" object="barrel1" />
+					<vox pos="-0.5 0.6 -4.8" rot="0.0 100.0 0.0" prop="true" file="MOD/assets/vox/small_props.vox" object="barrel1" />
+					<vox pos="-0.5 0.4 -5.4" rot="0.0 87.0 0.0" texture="8 .4" prop="true" file="MOD/assets/props/pallets.vox" object="medium" />
+					<vox pos="-0.4 0.4 -7.5" rot="0.0 91.0 0.0" texture="8 .4" prop="true" file="MOD/assets/props/pallets.vox" object="medium" />
+					<vox pos="-0.4 1.1 -8.0" rot="0.0 91.0 0.0" texture="8 .4" prop="true" file="MOD/assets/vox/crate_4.vox" />
+					<vox pos="-0.56545 0.9 -3.13556" rot="0.0 81.0 0.0" texture="8 .4" prop="false" file="MOD/assets/vox/crate_4.vox" />
+					<vox pos="-4.4 0.4 2.8" rot="0.0 -10.0 0.0" prop="false" file="MOD/assets/vox/crates.vox" object="tiny" />
+					<vox pos="-4.3 0.4 -1.6" rot="0.0 92.0 0.0" prop="true" file="MOD/assets/vox/crates.vox" object="large" />
 				</group>
 				<group name="instance=MOD/prefabs/spawnables/vehicles/Vehiclewg29.xml" pos="2.65 0.4 -5.0" rot="0.0 0.0 0.0">
 					<group name="instance=MOD/vehicles/avf/prefabs/humvee/umhummer.xml" pos="0.0 -0.0 0.0" rot="0.0 0.0 0.0">
@@ -164,6 +271,12 @@
 					<instance pos="-0.1 1.4 0.5" file="MOD/prefabs/spawns/loots/WorkingGCarLootSpawn.xml" />
 					<instance pos="-0.4 1.3 1.8" file="MOD/prefabs/spawns/loots/WorkingGCarLootSpawn.xml" />
 				</group>
+				<voxbox name="roof" pos="5.9 4.3 10.59999" rot="0.0 -180.0 0.0" texture="2 1" size="118 2 200" brush="MOD/main/Building Components/ceilings + roofs/simple_metal_roof.vox" offset="2 0 0" />
+				<voxbox name="roof" pos="4.3 2.8 -8.60002" rot="0.0 -90.0 50.0" texture="2 1" size="9 2 33" brush="MOD/main/Building Components/ceilings + roofs/simple_metal_roof.vox" offset="2 0 0" />
+				<voxbox name="roof" pos="4.3 3.45 -8.1" rot="0.0 -90.0 20.0" texture="2 1" size="10 2 33" brush="MOD/main/Building Components/ceilings + roofs/simple_metal_roof.vox" offset="2 0 0" />
+				<voxbox name="roof" pos="4.3 3.775 -7.25" rot="0.0 -90.0 0.0" texture="2 1" size="14 2 33" brush="MOD/main/Building Components/ceilings + roofs/simple_metal_roof.vox" offset="2 0 0" />
+				<voxbox pos="0.7 3.7 -5.0" rot="-90.0 0.0 0.0" size="3 38 3" brush="MOD/assets/vox/quarantine.vox" object="beam" />
+				<voxbox pos="4.3 3.7 -5.0" rot="-90.0 0.0 0.0" size="3 38 3" brush="MOD/assets/vox/quarantine.vox" object="beam" />
 			</vox>
 			<vox tags="explosive=5" pos="-15.7 0.0 50.7" rot="0.0 90.0 0.0" file="MOD/assets/vox/tanks.vox" object="tank2">
 				<body tags="GasCan RNDfuelLevel=5 fuelLevelMAX=500" pos="1.5 0.7 4.0" dynamic="true">
@@ -187,41 +300,4 @@
 				</body>
 			</vox>
 		</group>
-		<group name="Loot" pos="98.40001 0.0 -3.0" rot="0.0 -180.0 0.0"><group name="Weapons" pos="-77.1 0.7 -43.3">
-				<instance pos="2.2 0.1 -1.8" rot="0.0 110.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="-0.7 1.3 1.7" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="-2.3 0.8 1.3" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="46.0 1.0 -2.6" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="44.8 1.0 -2.5" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="39.6 0.5 -2.5" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="36.1 0.5 -2.5" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="46.8 0.4 -4.9" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="47.7 1.5 -6.2" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="41.2 0.5 -5.1" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="30.9 1.7 -4.5" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="-3.3 0.1 -8.8" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="-3.4 0.6 -9.6" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="1.7 0.0 -9.0" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="0.7 0.1 14.5" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="0.6 0.6 13.8" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="0.4 1.1 12.1" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="1.7 1.5 17.3" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="4.8 0.8 17.2" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="8.5 1.3 17.3" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="10.2 0.1 17.1" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="12.1 1.7 16.2" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="-3.5 4.5 10.9" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="-5.3 5.4 11.2" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="50.2 4.5 -20.8" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="83.2 0.6 5.2" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="88.2 0.6 5.4" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="7.7 1.1 -37.7" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="72.8 1.6 33.0" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="73.1 1.1 33.3" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="77.1 1.4 37.3" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="78.3 1.4 38.5" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="112.3 0.3 32.1" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-				<instance pos="112.2 0.3 25.6" rot="0.0 -20.0 0.0" file="MOD/prefabs/spawns/loots/UMWeaponLootSpawn.xml" />
-			</group>
-			<group name="General"><instance pos="-74.9 1.5 -45.4" rot="0.0 90.0 0.0" file="MOD/prefabs/spawns/loots/NormGeneralLootSpawn.xml" />
-				</group></group></group></prefab>
+		</group></prefab>

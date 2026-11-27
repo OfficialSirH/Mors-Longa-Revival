@@ -298,6 +298,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="60.8 0.0 15.60001" rot="0.0 -90.0 0.0">
@@ -346,6 +347,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="62.8 0.0 0.80001" rot="0.0 90.0 0.0">
@@ -383,6 +385,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light tags="fxflicker=7" pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="62.8 0.0 21.70001" rot="0.0 90.0 0.0">
@@ -412,6 +415,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="71.7 0.0 21.70001" rot="0.0 90.0 0.0">
@@ -441,6 +445,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="80.3 0.0 21.70001" rot="0.0 90.0 0.0">
@@ -470,6 +475,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="-3.9 0.0 22.5">
@@ -480,6 +486,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light tags="fxflicker=7" pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="-11.5 0.0 21.2">
@@ -488,6 +495,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="-15.7 0.0 -0.0">
@@ -498,6 +506,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light tags="fxflicker=7" pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 					<group name="tent" pos="-15.1 0.0 -7.7" rot="0.0 0.0 0.0">
@@ -506,6 +515,7 @@
 								<location pos="0.0 0.4 0.0" />
 								<location pos="0.0 0.65 0.0" />
 							</rope>
+							<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 						</voxbox>
 					</group>
 				</group>
@@ -624,6 +634,7 @@
 							<location />
 							<location pos="0.0 0.65 0.0" />
 						</rope>
+						<light pos="0.05 0.1 0.05" color="1 1 0.6" scale="1" size="0.1" unshadowed="0.1" />
 					</voxbox>
 				</group>
 				<vox name="file cabinet" pos="1.6 0.9 -1.25" rot="0.0 -2.5 0.0" texture="7 0.75" file="MOD/main/General/furniture collection/office_furniture.vox" object="file cabinet">

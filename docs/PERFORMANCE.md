@@ -196,6 +196,23 @@ Phase 5 step 4 (2026-11-14/15). How generation and NPCs work otherwise: [SYSTEMS
   RoadSegmentM6 chunk #2 (its town, joints keep it whole) ~0.4 s, M7 #3 (camp) ~0.4 s, H #6 (the shop) ~0.25 s,
   world shifts 0.2-0.25 s each. One run is not proof the crash is gone.
 
+* Shooting lag on big ground (user, MP, 2026-11-26: "shooting at the large ground / road around this bridge causes a
+  lot of lag"; RoadSegmentM4). Measured with the MCP bridge (probe script timing every frame with GetFps, three
+  rifle-sized holes every 0.25 s): holes in M4's breakable "cliff" voxagon (polygon box 636 x 35 x 2000 = 44.5M
+  cells, 6 % filled) -> average frame 214-254 ms, worst 1.95-2.5 s, against 30-53 ms without shots; holes in a
+  1.6M-cell, 1-voxel sand plate or a small shape cost nothing. `segment_pieces.py` cut voxboxes into tiles but never
+  voxagons: now voxagons over TILE_CELLS are clipped into grid tiles too (each tile a voxagon with the same pos /
+  rot / brush / extrude; tested in game: same voxels and colours, ~1 % of outline voxels differ by one voxel).
+  Largest piece 44.61M -> 4.57M cells (M4 1.27M; M4's pieces 253M -> 156M cells, less empty air to spawn); the
+  cliff as 53 tiles: holes in a tile cost nothing measurable. Untiled shapes over 2M cells left: L1's border walls
+  (3.9M, collide=false, voxboxes with children), RoadSegment1237's unbreakable floor (4.0M).
+
+* Client-side decor (2026-11-26, docs/CHANGES.md "Roadside decor made by each player's game"): the server no
+  longer spawns, replicates, sweeps (RemoveRoad) or shifts the ~3300 decor pieces per segment; each game builds and
+  deletes its own (`ClientDecor.lua`, one ~200-shape chunk per frame). At the start of a run decor was 7700 of
+  8555 shapes; after 1 km the server held 5768 shapes with no decor. Not measured yet: frame times against the
+  old server decor in the same run (the worlds are random; needs repeated runs).
+
 ## NPCs
 * NPC cost (Phase 5 step after generation, 2026-11-15). Survey of the per-tick Lua work (server, per NPC):
   `tick_npcs` recomputes mass and voxel count of every body/shape of every NPC (alive or dead) each tick;
@@ -430,3 +447,23 @@ Phase 5 step 4 (2026-11-14/15). How generation and NPCs work otherwise: [SYSTEMS
 * NPC timing (2026-11-15, user OK, performance): NPCs check their line of sight 5 times per second (v1: every tick
   because of the unset see_timer key; v1's intent was 0.5 s / 2.5 s), damage from lost voxels registers up to 2
   ticks later, standing ground raycasts every 2nd physics step, body-part damage read only after a reported hit.
+
+## Network traffic (2026-11-26)
+
+* Server-side effects reach every client call by call (teardown-modding skill, measured on 2.2.0); every change of
+  `shared` and every synced registry write too. Per-frame server effects found by a scan of all `#version 2`
+  scripts (effect calls reachable from server.tick / update / postUpdate within the file): the four car operators,
+  Debri, heliCrashSmoke, grenade (RPG rocket), jet bus, GAZ-24 radio / EVF; one-shot ones (lampa, PerkMachine,
+  Grenades) left. Moved to the clients: docs/CHANGES.md "Server effects moved to the clients". A dying chase car
+  had sent ~15 particle / light / outline calls per frame, its explosion ~300; the RPG exhaust ~15 per frame in
+  flight; each of the 10 burning debris pieces 2 per frame. Bytes could not be measured (the skill: the game's
+  traffic does not show in Windows' per-process counters).
+* Synced keys written every tick (GenerateRoad, Fuel, inventory): now on change. In another mod (Hive Breach) the
+  same fix halved a server tick (0.70 -> 0.35 ms).
+* Collector pause (re-checked 2026-11-26 against the skill's "pause 500: -25 % in a heavy script"): already done
+  where it pays (goreai_main, 2026-11-17 above); the other scripts' collector runs every few seconds (their garbage
+  is small against their heap), RemoveRoad's share of its 0.4-0.8 ms is small. No change.
+* Crash breadcrumbs (lib/DeleteLog.lua): each log line costs ~1 KB of memory on every machine for the rest of the
+  level (20,000 lines: +22 MB host, +19 MB client, measured) and is sent to every client. Fine while hunting the
+  crash; remove with `add_delete_log.py --remove` afterwards.
+

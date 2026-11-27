@@ -228,7 +228,7 @@ function OperatorTick(dt)
 
 				-- vehicle started (where all the explosion sits in)
 				if targetfound then
-					PlayLoop(Rock, GetVehicleTransform(vehicle).pos, 1)
+					OpFx("fxRadio") -- (2026-11-26) played by each client (vehicleOperatorCoop.lua OpFx)
 					-- vehicle in range of player
 					if ragdollExit then
 						DriveVehicle(vehicle, 0, 1, true)
@@ -273,7 +273,7 @@ function OperatorTick(dt)
 					else
 						-- vehicle slightly damaged
 						if vehicleHealth < 0.9 and not vehicleBroke then
-							smokedmg()
+							OpFx("smokedmg")
 						end
 
 						-- vehicle not damaged bad enough for ragdoll
@@ -347,7 +347,7 @@ function OperatorTick(dt)
 			if combusting then
 				-- vehicle still "alive"
 				if not vehicleBroke then
-					smokebefo()
+					OpFx("smokebefo")
 
 					-- launch vehicle
 					if not preplode then
@@ -379,19 +379,14 @@ function OperatorTick(dt)
 
 						OpPlayDistantSound(CBD, GetVehicleTransform(vehicle).pos) -- (v2 operator) for every player
 
-						sparks()
-						debri()
+						OpFxOnce("fxBoom") -- sparks() + debri(), on each client
 					end
 
 					-- vehicle is "dead" and still fast
 				elseif vehicleSpeed > 10 then
-					smoke()
-					PointLight(GetVehicleTransform(vehicle).pos, 1, 0.75, 0.25, 20)
-					local AllBodies = FindBodies()
-					for i = 1, #AllBodies do
-						DrawBodyOutline(AllBodies[i])
-						smokeBody(AllBodies[i])
-					end
+					-- (2026-11-26) smoke, fire light, outlines and smoke per body: fxDying on each client
+					OpFxBodies(FindBodies())
+					OpFx("fxDying")
 					lookatcarnage()
 				end
 				if combustingTime > 7 then
@@ -540,11 +535,19 @@ end
 
 -- (v2 operator) v1 callbacks, run on the server. draw() only played the siren, blinked lights and drew debug lines.
 function server.tick(dt)
-	if OpFinished then return end
+	if OpFinished then OpFxCommit() return end
 	OperatorTick(dt)
 	OpTicked = true
 	if not OpFinished then OperatorDraw() end
+	OpFxCommit() -- (2026-11-26) which effects each client draws (vehicleOperatorCoop.lua OpFx)
 end
+
+-- (2026-11-26) client side of the effects: this machine's own sound
+function OpFxClientInit()
+	Rock = LoadLoop("MOD/assets/snd/Music/Vehicle/MUS_Radio_Vehicle0.ogg")
+end
+function fxRadio() PlayLoop(Rock, GetVehicleTransform(vehicle).pos, 1) end
+function fxBoom() sparks() debri() end
 
 -- update reads values the first tick sets (health, VehicleSpeed); wait for it in case v2 orders them differently
 function server.update(dt)

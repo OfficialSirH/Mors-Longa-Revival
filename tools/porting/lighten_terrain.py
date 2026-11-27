@@ -250,7 +250,9 @@ def plates_for(rects, top, colour, palette, written, thick=1):
                 scale = ' scale="%d"' % PLATE_SCALE if PLATE_SCALE != 1 else ""
                 out.append(((x0, z0, x0 + nx * s, z0 + nz * s),
                             '<vox pos="%s %s %s" file="MOD/%s"%s tags="unbreakable"/>'
-                            % (fmt(px), fmt(top - thick * s), fmt(pz), path, scale)))
+                            # (2026-11-27) + floor(thick / 2) voxels: the engine centres a vox model on its height
+                            # too (measured; fix_plate_height.py raised the existing plates)
+                            % (fmt(px), fmt(top - thick * s + (thick // 2) * s), fmt(pz), path, scale)))
     return out
 
 

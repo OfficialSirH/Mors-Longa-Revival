@@ -13,27 +13,34 @@
 					</vox>
 					<vox pos="10.0 -6.5 0.4" rot="0.0 180.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: support pole">
 						<joint rotstrength="20" />
+						<voxbox pos="-0.3 0.0 -0.3" rot="0.0 0.0 0.0" size="6 80 6" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: support pole" />
 					</vox>
 					<vox pos="-9.9 -6.5 0.4" rot="0.0 180.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: support pole">
 						<joint rotstrength="20" />
 					</vox>
 					<vox pos="5.1 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="3.1 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="1.1 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="-0.9 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="-2.9 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="-4.9 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 				</vox>
 			</group>
@@ -51,27 +58,34 @@
 					</vox>
 					<vox pos="10.0 -6.5 0.4" rot="0.0 180.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: support pole">
 						<joint rotstrength="20" />
+						<voxbox pos="-0.3 0.0 -0.3" rot="0.0 0.0 0.0" size="6 80 6" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: support pole" />
 					</vox>
 					<vox pos="-9.9 -6.5 0.4" rot="0.0 180.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: support pole">
 						<joint rotstrength="20" />
 					</vox>
 					<vox pos="5.1 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="3.1 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="1.1 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="-0.9 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="-2.9 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 					<vox pos="-4.9 0.4 -0.6" rot="0.0 0.0 0.0" prop="true" file="MOD/main/terrain/ground_building_assets_highway.vox" object="exit sign: lighting">
 						<joint tags="night" pos="0.05 0.0 -0.05" />
+						<light tags="night" pos="0.05 0.2 -0.05" rot="-60.0 0.0 0.0" type="area" color="0.97 0.82 0.38" scale="1" size="0.3" />
 					</vox>
 				</vox>
 			</group>

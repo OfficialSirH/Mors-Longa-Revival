@@ -3,6 +3,7 @@ DL_LABEL = "RandomVehicle"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
 #include "SpawnSlot.lua"
+SLOT_NAME = "vehicles" -- (2026-11-27) this spawner's name for the slot's turns (SpawnSlot.lua)
 -- (v2) server: spawns random vehicles at generated road locations.
 --[[
 #include "../../lib/TDSU/tdsu.lua"
@@ -42,7 +43,8 @@ function server.init()
 
 end
 function server.tick()
-	if GetBool("level.segment.loading") then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor)
+	if SegmentLoading(SLOT_NAME) then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor; SpawnSlot.lua)
+	if DebugOff("vehicles") then return end -- (DEBUG crash bisect)
 
 	if GetBool(disable_spawning) then
 		return
@@ -52,7 +54,7 @@ function server.tick()
 
 	local multiplier = GetInt("level.difficultycoef")*5
 	for i=1,#Locations do
-		if not SpawnSlotFree() then return end -- (2026-11-14) one spawn per frame (SpawnSlot.lua)
+		if not SpawnSlotFree(SLOT_NAME) then return end -- (2026-11-14) one spawn per frame (SpawnSlot.lua)
 		local Location = Locations[i]
 
 		local chance = tonumber(GetTagValue(Location, "Chance"))or 50
@@ -60,7 +62,7 @@ function server.tick()
 		if DebugSpawnAll or (math.random(0,100) <= chance) then
 			local Type = GetTagValue(Location, "Type")
 
-			local locTrans = GetLocationTransform(Location)
+			local locTrans = MarkerTransform(Location)
 			local posRnd = tonumber(GetTagValue(Location, "Loc"))or 0
 			local rotRnd = tonumber(GetTagValue(Location, "Rot"))or 0
 			local rotation = tonumber(GetTagValue(Location, "rotation"))or 0
@@ -95,11 +97,22 @@ function SpawnRandomVehicle(Type,t)
 			Type = "f"
 		end
 	end
-	local whichone = Type..math.random(1,differentVehicles[Type])
+	-- (DEBUG crash bisect 2026-11-27) level.debug.vehicle_types = comma list; every spawn picks one entry at random: a
+	-- type (S, M, wg, wb, f; a random prefab of it) or one prefab ("M23"). Empty = the normal choice.
+	local whichone
+	local allow = GetString("level.debug.vehicle_types")
+	if allow ~= "" then
+		local list = {}
+		for e in string.gmatch(allow, "[^,]+") do list[#list + 1] = e end
+		local e = list[math.random(1, #list)]
+		whichone = differentVehicles[e] and (e .. math.random(1, differentVehicles[e])) or e
+	else
+		whichone = Type..math.random(1,differentVehicles[Type])
+	end
 	local xml = "MOD/prefabs/spawnables/vehicles/Vehicle" .. whichone ..".xml"
 	local spawnEntities = Spawn(xml, t)
 	SetString("level.debug.what.vehicle", xml)
-	SetFloat("level.debug.spawned.vehicle", GetTime()) TakeSpawnSlot() -- (2026-11-14) readout; SpawnSlot.lua
+	SetFloat("level.debug.spawned.vehicle", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 
 	-- Store spawn xml at vehicle handle number in registry.
 	for _, e in ipairs(spawnEntities) do
@@ -132,6 +145,15 @@ function randomFloat(min,max)
 end
 
 function SetSpawnedEntityTags(prefab)
+    -- (DEBUG crash bisect 2026-11-27) level.debug.vehicle_nodelete: RemoveRoad's sweep leaves these spawns alone
+    if prefab ~= nil and GetBool("level.debug.vehicle_nodelete") then
+        for _, e in ipairs(prefab) do
+            if GetEntityType(e) == "body" then
+                for _, shape in ipairs(GetBodyShapes(e)) do SetTag(shape, "nodelete") end
+            end
+            SetTag(e, "nodelete")
+        end
+    end
     if prefab ~= nil then
         for _, e in ipairs(prefab) do
 

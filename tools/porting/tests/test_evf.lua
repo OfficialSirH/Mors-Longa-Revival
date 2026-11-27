@@ -116,8 +116,15 @@ e.def("PlayLoop", function() LOOPS = LOOPS + 1 end)
 e.server.init()
 G.AIM[2], G.PRESS[2].interact = 50, true
 e.server.tick(1 / 60)
-check(G.EMIT[50] == 1 and LOOPS == 1, "siren switch: player 2 switches it on, the loop plays")
+-- (2026-11-26) the loop is played by each client (client.tick), the server only publishes shared.playing
+check(G.EMIT[50] == 1 and LOOPS == 0 and e.shared.playing == true and e.shared.radio == 50,
+	"siren switch: player 2 switches it on (shared.playing), no server loop")
 check(next(e.violations) == nil, "siren switch: no client-only calls on the server")
+e.side = "client"
+e.client.init()
+e.client.tick(1 / 60)
+check(LOOPS == 1 and next(e.violations) == nil, "siren switch: the client plays the loop")
+e.side = "server"
 
 e, G = gaz("policelightsF.lua")
 e.def("FindShapes", function(tag) return tag == "blink" and { 60 } or {} end)

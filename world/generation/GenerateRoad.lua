@@ -14,6 +14,7 @@ GCP_LABEL = "generateroad"
 #include "../../lib/TDSU/tdsu.lua"
 #include "EnemySpawnsProcessor.lua"
 #include "DecorParts.lua"
+#include "ClientDecor.lua"
 #include "SegmentPieces.lua"
 #include "SegmentFileChunks.lua"
 #include "SpawnSlot.lua"
@@ -181,8 +182,17 @@ function server.update(dt)
 		end
 	end
 
-	SetInt("level.distancetraveled",RoadSegments, true)
-	SetInt("level.difficultycoef",difficultycoef, true)
+	-- (2026-11-26, performance) synced keys go to every client on each write: write them when they change, not every
+	-- tick. difficultycoef is a float stored by SetInt: written again whenever it crosses a half-integer, so the
+	-- stored int is the same as before whether the engine truncates or rounds it.
+	if GetInt("level.distancetraveled") ~= RoadSegments then
+		SetInt("level.distancetraveled",RoadSegments, true)
+	end
+	local dcStep = math.floor(difficultycoef * 2)
+	if dcStep ~= LastDifficultyStep then
+		LastDifficultyStep = dcStep
+		SetInt("level.difficultycoef",difficultycoef, true)
+	end
 	--DebugPrint("Difficulty: "..difficultycoef)
 	--DebugPrint("RoadSegments: "..RoadSegments)
 
@@ -257,20 +267,28 @@ function ReturnToShadowVolume()
 		SetFloat(reg_map_move_vec .. ".3", 0, true)
 
 		SetBool("level.map_moved", true, true)
+		-- (2026-11-26) only server entities (handle > 0): on the host this list also holds the host's own client-side
+		-- entities (negative handles: player models, held tool, third-person gun copies, local hitboxes; measured, 50+
+		-- bodies). Those are placed from the player every frame by their own scripts, and the joined clients' own ones
+		-- were never moved by this loop either.
 		local bodies = FindBodies("",true)
 		for i=1, #bodies do
 			local body = bodies[i]
-			local bodyT = GetBodyTransform(body)
-			bodyT.pos[1] = bodyT.pos[1]-shiftDist
-			SetBodyTransform(body, bodyT)
+			if body > 0 then
+				local bodyT = GetBodyTransform(body)
+				bodyT.pos[1] = bodyT.pos[1]-shiftDist
+				SetBodyTransform(body, bodyT)
+			end
 		end
 
 		local triggers = FindTriggers("", true)
 		for i=1, #triggers do
 			local trigger = triggers[i]
-			local triggerT = GetTriggerTransform(trigger)
-			triggerT.pos[1] = triggerT.pos[1]-shiftDist
-			SetTriggerTransform(trigger, triggerT)
+			if trigger > 0 then
+				local triggerT = GetTriggerTransform(trigger)
+				triggerT.pos[1] = triggerT.pos[1]-shiftDist
+				SetTriggerTransform(trigger, triggerT)
+			end
 		end
 
 		-- (v2) every player is shifted with the world (agreed co-op design); players in a vehicle move with it
@@ -286,6 +304,7 @@ function ReturnToShadowVolume()
 				if GetBool('Level.Debug')then DebugPrint(GetTime().." player "..p.." in vehicle, vehicle should be teleported with player")end
 			end
 		end
+		ShiftMarkers(shiftDist) -- (2026-11-27) spawn markers stay put in a shift: the spawners correct for it (SpawnSlot.lua)
 		if DeleteLogNote then DeleteLogNote("WORLDSHIFT" .. #bodies) end -- (2026-11-20) crash breadcrumb (lib/DeleteLog.lua)
 		ShiftDecorQueue(shiftDist)   -- decor still waiting to spawn moves with the world
 		ShiftResync_Start()
@@ -295,6 +314,8 @@ function ReturnToShadowVolume()
 		-- (v2) positions read in the shift frame (and the next) can still be the unshifted ones, which made the
 		-- distance 200 m too high for a frame; with the never-decreasing counter that froze it for 200 m.
 		DistanceSkipFrames = 2
+		-- (2026-11-26, DEBUG crash A/B) level.debug.shift_quiet = seconds without segment spawns after a shift
+		ShiftQuietUntil = GetTime() + GetFloat("level.debug.shift_quiet")
 
 		if GetBool('Level.Debug')then DebugPrint(GetTime().." teleported everything by: "..shiftDist)end
 		if GetBool('Level.Debug')then DebugPrint(GetTime().." player now at: "..VecStr(GetGenerationPlayerPos()))end
@@ -515,8 +536,10 @@ function QueueDecor(segment, transform, fileEntries)
 	end
 	for _, p in ipairs((SEGMENT_PIECES or {})[segment] or {}) do add({ piece = p }, DecorQueue) end
 	for _, e in ipairs(fileEntries or {}) do add(e, DecorQueue) end
+	-- (2026-11-26) the decor is made by each player's game (ClientDecor.lua): the segment file's entry publishes it
 	if not (GetBool("savegame.mod.procedural.disable.spawn_decor") or GetString("savegame.mod.difficulty") == "nightmare") then
-		for _, xml in ipairs((DECOR_PARTS or {})[segment] or {}) do add({ xml = xml, veg = true }, VegQueue) end
+		local last = fileEntries and fileEntries[#fileEntries]
+		if last then last.decor = segment end
 	end
 	SetBool("level.segment.loading", #DecorQueue > 0)
 	SetInt("level.debug.parts_waiting", #DecorQueue + #VegQueue)
@@ -538,6 +561,7 @@ function SpawnSegmentFile(d, entities)
 	if d.opts.shop then SetBool("inventory.refreshshop", true, true) end
 	RegisterSegmentScripts(entities, string.match(d.name or d.xml or "?", "([^/]+)%.xml$") or d.name) -- (v2 perf) see TickSegmentScripts
 	ProcessEnemySpawns(entities, spawnCountOverride)
+	if d.decor then PublishDecor(d.decor, d.t) end -- (2026-11-26) each game spawns it (ClientDecor.lua)
 	RoadgenPending = true -- the "segment spawned" pulse, raised by the next server.update
 end
 
@@ -589,6 +613,7 @@ function server.tick(dt)
 	if gap > 1 and not GroundUrgent() then
 		if not SpawnSlotFree() then return end
 	end
+	if ShiftQuietUntil and GetTime() < ShiftQuietUntil then return end -- (DEBUG crash A/B, off unless set)
 	local used = 0
 	while true do
 		-- the ground / file queue first; decor only with what the frame has left
@@ -661,6 +686,7 @@ ShiftResyncJobs = {}
 
 function ShiftResync_Start()
 	if not IsMultiplayer() then return end
+	if GetBool("level.debug.no_resync") then return end -- (2026-11-26, DEBUG crash A/B; off unless set)
 	local h = ShiftResyncHistory
 	local mark = h[1] and h[1][2] or newestWorldShape()   -- the oldest record: ~SHIFT_RESYNC_BEFORE s ago
 	ShiftResyncJobs[#ShiftResyncJobs + 1] = { mark = mark, at = GetTime(), step = 1 }
@@ -767,4 +793,12 @@ function HandleQuickload(cmd)
 		end
 		break
 	end
+end
+-- (2026-11-26) client half: this game's own roadside decor (ClientDecor.lua); Settings = this player's options
+function client.init()
+	Init_Settings()
+end
+
+function client.tick(dt)
+	ClientDecorTick()
 end

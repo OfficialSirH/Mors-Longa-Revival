@@ -209,14 +209,14 @@ function OperatorTick(dt)
 				exittim = 0
 			end
 			if health < 0.9 and not vehiclebroke and not moto then
-				smokedmg()
+				OpFx("smokedmg") -- (2026-11-26) drawn by each client (vehicleOperatorCoop.lua OpFx)
 			end
 
 
 
 			if health < minhp and not vehiclebroke and not moto then
 				tillblo = tillblo + dt
-				smokebefo()
+				OpFx("smokebefo")
 				if not preplode then
 					eorgpos = GetShapeWorldTransform(exporg).pos
 					ApplyBodyImpulse(vehicleB, eorgpos, Vec(0,49000,0))
@@ -238,15 +238,14 @@ function OperatorTick(dt)
 					PlaySound(CB, GetVehicleTransform(vehicle).pos, 15)
 					PlaySound(DebriSnd, GetVehicleTransform(vehicle).pos, 15)
 					OpPlayDistantSound(CBD, GetVehicleTransform(vehicle).pos) -- (v2 operator) for every player
-					sparks()
-					debri()
+					OpFxOnce("fxBoom") -- sparks() + debri(), on each client
 					v = GetVehicleTransform(vehicle).pos
 				end
 			end
 			if targetfound then
 				bodyparts = FindShapes("TORSO")
 				if #bodyparts > 0 and health > minhp and not vehiclebroke then
-					PlayLoop(Rock, GetVehicleTransform(vehicle).pos, 20)
+					OpFx("fxRadio")
 					--PlayMusic("MOD/assets/snd/Music/Vehicle/MUS_Radio_Vehicle0.ogg")
 					undercontrol = true
 				else
@@ -273,15 +272,9 @@ function OperatorTick(dt)
 			end
 
 			if health < minhp and dead < 3 and vehiclebroke and VehicleSpeed > 10 then
-				smoke()
-				PointLight(GetVehicleTransform(vehicle).pos, 1, 0.75, 0.25, 20)
-				AllBodies = FindBodies("")
-				--DebugPrint("All bodies: "..#AllBodies)
-				for i=1,#AllBodies do
-					DrawBodyOutline(AllBodies[i])
-					B = GetBodyTransform(AllBodies[i])
-					smokeall()
-				end
+				-- (2026-11-26) smoke, fire light, outlines and smoke per body: fxDying on each client
+				OpFxBodies(FindBodies(""))
+				OpFx("fxDying")
 			end
 		else
 			queueRemoval()
@@ -331,7 +324,7 @@ function OperatorDraw(dt)
 			sirenchangeinterval = math.random(3600,18000)
 		end
 		if GetVehicleHealth(vehicle) > 0.5 then
-			PlayLoop(toplay, vhtrans.pos, 0.4)
+			OpFx(toplay == siren1 and "fxSiren1" or "fxSiren2") -- (2026-11-26) played by each client
 		end
 		for i=1, #lights do
 			local l = lights[i]
@@ -440,11 +433,23 @@ end
 
 -- (v2 operator) v1 callbacks, run on the server. draw() only played the siren, blinked lights and drew debug lines.
 function server.tick(dt)
-	if OpFinished then return end
+	if OpFinished then OpFxCommit() return end
 	OperatorTick(dt)
 	OpTicked = true
 	if not OpFinished then OperatorDraw() end
+	OpFxCommit()
 end
+
+-- (2026-11-26) client side of the effects (vehicleOperatorCoop.lua OpFx): this machine's own sounds
+function OpFxClientInit()
+	Rock = LoadLoop("MOD/assets/snd/Music/Vehicle/MUS_Radio_Vehicle0.ogg")
+	siren1 = LoadLoop("MOD/snd/police.ogg")
+	siren2 = LoadLoop("MOD/snd/police2.ogg")
+end
+function fxRadio() PlayLoop(Rock, GetVehicleTransform(vehicle).pos, 20) end
+function fxSiren1() PlayLoop(siren1, VecAdd(GetVehicleTransform(vehicle).pos, Vec(0, addheight, 0)), 0.4) end
+function fxSiren2() PlayLoop(siren2, VecAdd(GetVehicleTransform(vehicle).pos, Vec(0, addheight, 0)), 0.4) end
+function fxBoom() sparks() debri() end
 
 -- update reads values the first tick sets (health, VehicleSpeed); wait for it in case v2 orders them differently
 function server.update(dt)

@@ -17,11 +17,27 @@ local function twoPlayers(env, p2pos)
 end
 
 -- plain world scripts: run without errors or client-only calls
-for _, f in ipairs({ "world/Debri.lua", "world/parachute.lua", "world/engineprops.lua", "world/simplerotate.lua",
-                     "vehicles/aircraft/heliCrashSmoke.lua" }) do
+for _, f in ipairs({ "world/parachute.lua", "world/engineprops.lua", "world/simplerotate.lua" }) do
 	local env = MockEngine.load(f)
 	run(env, 30)
 	check(next(env.violations) == nil and env.client.tick == nil, f .. ": server only, no client-only calls")
+end
+-- (2026-11-26) burning debris and the heli wreck: the server publishes state in shared, each client makes the
+-- particles / loop (server effect calls were sent to every client, one call at a time)
+for _, f in ipairs({ "world/Debri.lua", "vehicles/aircraft/heliCrashSmoke.lua" }) do
+	local env = MockEngine.load(f)
+	env.def("IsHandleValid", function() return true end)
+	env.def("FindBody", function() return 70 end)
+	env.def("FindLight", function() return 71 end)
+	run(env, 2)
+	check(next(env.violations) == nil and not env.calls.SpawnParticle and not env.calls.PlayLoop,
+		f .. ": server makes no particles / loops, no client-only calls")
+	check(env.shared.burning == true, f .. ": shared.burning while it burns")
+	env.side = "client"
+	if env.client.init then env.client.init() end
+	if env.client.update then env.client.update(1/60) end
+	env.client.tick(1/60)
+	check(env.calls.SpawnParticle and next(env.violations) == nil, f .. ": the client makes the fire / smoke")
 end
 local env = MockEngine.load("world/parachute.lua")
 run(env, 10)

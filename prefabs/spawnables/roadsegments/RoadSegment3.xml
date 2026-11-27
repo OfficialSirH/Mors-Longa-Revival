@@ -10,6 +10,11 @@
 							<voxbox pos="0.0 0.2 0.0" rot="0.0 0.0 0.0" size="3 1" color="1.0 1.0 1.0"/>
 						</voxbox>
 					</body>
+					<vertex pos="36.8 -4.2"/>
+					<vertex pos="100.9 -4.2"/>
+					<vertex pos="99.8 -0.5"/>
+					<vertex pos="36.8 -0.4"/>
+					<voxbox tags="unbreakable" pos="36.80001 0.0 -4.20001" rot="0.0 0.0 0.0" size="9 6 38" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:ditch end1" offset="0 4"/>
 				</voxagon>
 				<trigger tags="WaterSource size=200,100 depth=1 wave=0 foam=.1 color=.4,.35,.2" pos="100.0 0.3 -50.0" size=".1">
 					<water size="200 100" depth="1" wave="0" foam=".1" color="0.4 0.35 0.2"/>

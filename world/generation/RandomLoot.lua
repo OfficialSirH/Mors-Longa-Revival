@@ -3,6 +3,7 @@ DL_LABEL = "RandomLoot"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
 #include "SpawnSlot.lua"
+SLOT_NAME = "loot" -- (2026-11-27) this spawner's name for the slot's turns (SpawnSlot.lua)
 -- (v2) server: spawns random loot at generated locations.
 #include "SpawnRefrenceTable.lua"
 
@@ -23,14 +24,15 @@ function server.init()
 	luck = HasKey('level.gamerule.lrarity') and GetFloat('level.gamerule.lrarity') or 1
 end
 function server.tick()
-	if GetBool("level.segment.loading") then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor)
+	if SegmentLoading(SLOT_NAME) then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor; SpawnSlot.lua)
+	if DebugOff("loot") then return end -- (DEBUG crash bisect)
 
 	if GetBool(disable_spawning) then
 		return
 	end
 
 	local Locations = FindLocations("RandomLoot",true)
-	if #Locations > 0 and not SpawnSlotFree() then return end -- (2026-11-14) one spawn per frame (SpawnSlot.lua)
+	if #Locations > 0 and not SpawnSlotFree(SLOT_NAME) then return end -- (2026-11-14) one spawn per frame (SpawnSlot.lua)
 		local Location = Locations[1]
 		if IsHandleValid(Location)then
 			local chance = 0.01*(tonumber(GetTagValue(Location, "chance")) or 100)
@@ -50,7 +52,7 @@ function server.tick()
 				elseif Type == "military" then Type = "banditWeapon"
 				end
 	
-				local locTrans = GetLocationTransform(Location)
+				local locTrans = MarkerTransform(Location)
 				local posRnd = 0.01
 				local rotRnd = 180
 				local rotation = tonumber(GetTagValue(Location, "rotation"))or 0
@@ -79,7 +81,7 @@ function SpawnRandomLoot(Type, t)
 	if HasFile(lootXML)then
 		local spawnEntities=Spawn(lootXML, t, true)
 		SetString("level.debug.what.loot", lootXML)
-		SetFloat("level.debug.spawned.loot", GetTime()) TakeSpawnSlot() -- (2026-11-14) readout; SpawnSlot.lua
+		SetFloat("level.debug.spawned.loot", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 
 		SetSpawnedEntityTags(spawnEntities)
 	
