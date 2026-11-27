@@ -34,8 +34,8 @@ the unfinished PKM, M9, Bauer-553 and MGL guns, and the AGS-30 aiming up and dow
 
 ## Known issue: multiplayer crash for joined players
 
-In multiplayer, the game of a **joined player** (not the host) can close suddenly, without an error message
-(a native crash, `0xC0000005` access violation). The host's game keeps running, and the crashed player can join again.
+In multiplayer, the game of a **joined player** (not the host) can crash suddenly. The host's game keeps running, and
+the crashed player can join again.
 
 - **Not affected:** single-player (a 20 km test run had no crash) and the host.
 - **When it happens:** at random, but much more often during heavy moments while the host's frame rate is low:
@@ -46,8 +46,6 @@ In multiplayer, the game of a **joined player** (not the host) can close suddenl
   this mod. Testing narrowed the trigger down but found no single script or object that causes it:
   removing parts of the mod made it rarer, and a small standalone level with the same objects did not crash. A
   workaround inside the mod is not known yet; spreading the tank cook-off's work over frames did not help.
-- **If you want to help:** note what was happening right before the crash and send the crash report from
-  `%LOCALAPPDATA%\Teardown\crash\`.
 
 Full investigation notes: [docs/STATUS.md](docs/STATUS.md) ("Engine crash in physics" and the client-crash
 bisect of 2026-11-27).

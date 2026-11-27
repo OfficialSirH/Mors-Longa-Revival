@@ -23,12 +23,11 @@ Mors Longa Revival brings the original to Teardown 2.x and its co-op multiplayer
 Not yet in the port: the CH-47 and Hind helicopters (single-player only for now), horde mode (unfinished in the original too), the unfinished PKM, M9, Bauer-553 and MGL guns, and the AGS-30 aiming up and down.
 
 [h2]Known issue: multiplayer crash for joined players[/h2]
-In multiplayer, the game of a [b]joined player[/b] (not the host) can close suddenly, without an error message (a native crash, 0xC0000005 access violation). The host's game keeps running, and the crashed player can join again.
+In multiplayer, the game of a [b]joined player[/b] (not the host) can crash suddenly. The host's game keeps running, and the crashed player can join again.
 [list]
 [*][b]Not affected:[/b] single-player and the host.
 [*][b]When it happens:[/b] at random, but much more often during heavy moments while the host's frame rate is low: large roadside compounds being spawned (the military roadblock with its vehicles), explosions and burning vehicles, tank cook-offs.
 [*][b]Cause:[/b] a crash inside Teardown's engine (its physics step), not a Lua error of this mod. Testing narrowed the trigger down but found no single script or object that causes it, and no workaround is known yet.
-[*][b]If you want to help:[/b] note what was happening right before the crash and send the crash report from %LOCALAPPDATA%\Teardown\crash\ in the comments.
 [/list]
 Investigation notes: [url=https://github.com/OfficialSirH/Mors-Longa-Revival/blob/revival/docs/STATUS.md]STATUS.md[/url].
 
@@ -46,7 +45,7 @@ Now since the highway is endless and you literally cannot finish the game, your 
 
 [h2]Credits[/h2]
 [list]
-[*][b]Overdrive Studios[/b] – the original Mors Longa (assets free to use with credit).
+[*][b]Overdrive Studios[/b] – the original Mors Longa.
 [*]Extra credits of the original: Elboydo, OpaBlyat1, Artzert, The Mafia, Micro, Morvex, Dounut.
 [*][b]elboydo[/b] – AVF (Armed Vehicles Framework): its shell simulation is ported for the mounted guns.
 [/list]
