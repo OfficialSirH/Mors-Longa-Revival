@@ -236,6 +236,154 @@ MP-only (tested locally since 2026-11-14: the in-game mod editor runs a host and
   client, two windows) -> the host finished 20 km; the CLIENT died after 981 s (0xC0000005). The client's log ends
   with two Immersive_Tank cook-offs (replicated server lines); earlier client crashes ended differently (an NPC
   grenade on 11-26, segment generation in the first 20 km run): no pattern yet. The client crash is still open.
+  G1 (2026-11-27, host + client, 21 km, after the spawner / plate fixes): both windows lived; no tank cook-off in that
+  run. Cook-off repro (user's idea, scratchpad probe: roadblock3 spawned 14 m from the host, its DShK technical blown
+  up with Explosion(2) so Immersive_Tank.lua cooks off; a round every few seconds): the CLIENT dies (0xC0000005)
+  within 1-4 rounds whenever the tank script runs (7 of 7 sessions: vehicles deleted whole or not deleted at all,
+  client next to it or 60 m away), never in the controls (no explosion: 8 rounds; tank script off, level.debug.off
+  =tank: 4 and 8 rounds, client answered after each). Debug switches in Immersive_Tank.lua (level.debug.off tk_fire,
+  tk_hole, tk_spawn, tk_paint, tk_vel, tk_delete, tk_explode, tk_fx, tk_drive, tk_tag) turned every world op and the
+  effect ClientCall off (0 tank breadcrumbs): it STILL crashed. So not its joint / track deletes, holes, fires,
+  debris, paint, effects, DriveVehicle or tags. Left: what the switches do not cover (SetValue tweens, the reads, the
+  pcall's DebugWatch), or chance (small samples). The client logs before the crash: "shape is null in handlePaint",
+  "Init for unknwown script", "Shared state update for unknwown script" (engine errors; one run had an NPC grenade
+  spawn just before). Killing / teleporting the client alone (repeatedly, also while dead) did not crash it.
+  Step trace (user's idea, 2026-11-27; level.debug.trace, debug only): Immersive_Tank.lua logs every own function
+  entry / exit and every engine call (server, once the tank cooks off) and every effect it replays (client), as
+  missing-sound lines "TR/<n>_<s|c>_t<time>_<vehicle>_<step>.ogg" (print() never reaches the log);
+  PlayerHitboxes.lua logs "TR/s_t<time>_player<p>_removed". Two traced crashes: the client dropped 0.3-0.6 s after a
+  fresh round, the server's last ticks before "Disconnect client" held only the routine DriveVehicle + effect
+  ClientCall (the fuel leak's Spawn + Paint and the 15 MakeHoles came 0.1-0.4 s earlier). The client's own trace lines
+  are lost (its log is written in 4 KB blocks). Ruled out since (each its own session): SetValue off (crashed round
+  4), NPC AI frozen (level.goreai.skip, crashed round 1), same-tick Spawn + Paint without a tank (54x, no crash),
+  holes in just-spawned vehicles over 20 ticks without a tank ("freshhole:20" in ConfigMenu's test hook, 8 rounds,
+  no crash). Still: only "tank script off" has survived (12 rounds).
+  Client trace kept through the crash (each client line followed by a ~4 KB missing-sound name, which pushes the log
+  block to disk at once): the client's last tank lines are complete frames ("out-client.update"), so it did NOT die
+  inside the tank script's Lua; the tank of the round spawned just before (0.33 s of server cook-off) never ran a
+  single client frame: the client died while still receiving that round. Then: a fresh probe script spawned with
+  roadblock3 sending a ClientCall every tick (40 per round, all received, 6 rounds): no crash. EVERY tank write off at
+  once (tk_* incl. tk_setvalue, so the tank script only reads and queries): crashed in round 1-2. Only
+  level.debug.off=tank (server.tick returns at once) survives. Unverified idea: timing (the tank's per-tick queries
+  over the freshly spawned 1060 entities lengthen the host's frames during the round's replication), not any call.
+  Timing test (one session): tank script off (level.debug.off=tank) plus level.debug.tank_busy = 400000 (a pure Lua
+  loop of that many steps per tick once the vehicle is below cook-off health, no engine call; host frames at the 33 ms
+  cap, vs ~25 ms during a real cook-off, ~16 ms idle) -> the CLIENT crashed in round 2 (0xC0000005). So a slow host
+  while the client receives a big fresh spawn seems enough, with no tank work at all. Not yet repeated, and not yet
+  tried: a busy host without the fresh spawn.
+  Follow-up (tank script off throughout; rounds of roadblock3 spawned WITHOUT the explosion unless noted; host slowed
+  by the busy loop of one blown-up round-1 technical, frames at the 33 ms cap):
+  - TA1: slow host, no fresh spawn, 70 s: fine; then fresh rounds: rounds 2-4 fine, client crashed right after round 5.
+  - TA2 (repeat): slow host 15 s, then 7 fresh rounds fine, 3 more at 3x the loop (1.2 M) fine; then the SAME
+    session with the explosion back on at spawn: crashed on that first round (round 12).
+  Together with before: explosion on a fresh round, normal host: 12 rounds fine; explosion on a fresh round, slow host
+  (TB1, TA2 r12): crashed on the 1st / 2nd such round; fresh rounds without explosion, slow host: 1 crash in 14.
+  Reading (inferred, not proven): the client dies while it receives a big fresh spawn that is already being
+  destroyed (explosion damage / broken parts), when the host's frames are slow at that moment; the tank cook-off
+  was only the usual source of the slowness. The cook-off itself (any of its calls) is not needed.
+  Separating explosion from load spike (tank script off; level.debug.tank_busy_any makes every tank burn from its first
+  tick, level.debug.tank_busy_only = <handle> only that one; cookoff.lua's level.probe.cook_target = "other" blows up
+  another vehicle of the round instead of the technical):
+  - load spike at every fresh spawn, NO explosion (busy tanks piling up, host far below 30 fps): 8 rounds fine.
+  - steady slow host (one old busy tank), each fresh round's OTHER vehicle blown up: 8 rounds fine.
+  - steady slow host (busy only in the old tank), each fresh round's TECHNICAL blown up: crashed after round 6.
+  So the crash needs the fresh technical destroyed while the host is slow (a load jump at spawn makes it come
+  sooner: 1st-2nd round). The technical differs from the other vehicles by its mounted DShK (MountedGun script,
+  jointed gun / turret) - not yet tested which of its parts matters.
+  Narrowing (same setup: steady slow host from one old busy tank, fresh rounds blown up at the technical):
+  - mounted-gun joint calls off (level.debug.off "mgjoints": no holdJoint / SetJointMotorTarget): crashed round 3.
+  - roadblock3 copy whose technical has NO scripts (Release dev_probe/roadblock3_noscript.xml): crashed round 2.
+    => engine-level: no mod script on the destroyed vehicle is needed.
+  - the lone scriptless technical (dev_probe/technical_noscript.xml, 80 entities): 8 rounds fine; plus 1000 plain
+    voxboxes spawned in the same tick: 4 rounds fine.
+  - roadblock3_noscript with NPC spawning off (level.debug.no_npcs, no ragdolls from its 13 markers): crashed in
+    its 3rd round.
+  So: a big fresh prefab (roadblock3: 291 vox, 125 instances, 96 joints, 5 ropes, 4 vehicles, 23 lights) whose
+  technical is blown up while the host's frames are slow. Not yet known which of its contents matter.
+  Content bisect (2026-11-27, one session each, same protocol: round 1 normal roadblock3 blown up 18-20 s after its
+  spawn with the busy loop on its technical, then rounds of the variant (Release dev_probe/, all scriptless) blown up
+  at spawn; every variant crashed the client right after its FIRST round, i.e. round 2):
+  - H2 rb_H2_nomarkers (no Enemies / Loot / Vires / NormCarSpawn markers, 956 entities): crashed (0xC0000005).
+  - H1 rb_H1_nojointprops (no props, crates, other 3 vehicles, left side, checkpoint; 415): crashed (0xC0000005).
+  - H3 rb_H3_base_tech (main militarybase model with its 18 joints / 4 ropes + the technical; 257): crashed.
+  - H4 rb_H4_tech_nobase (the technical + outer wall + small base / ground / guardrail / 2 crates; 136): crashed.
+  - H5 rb_H5_tech_wall (the technical + the outer wall; 117): crashed, this time with exit 0x40010006.
+  Against the lone scriptless technical (80 entities, 8 rounds fine). CAVEAT found while reading cookoff.lua: each
+  round first deletes the previous round's vehicles, so round 2 deletes round 1's busy technical (the one
+  tank_busy_only names): from round 2 on the host is NOT slowed any more, and round 2's tick does three things at once
+  (delete round 1's destroyed, long-burning vehicles; spawn the variant; Explosion on it). The "slow host" condition
+  is therefore really "the round right after a slowed one", and the lone technical's rounds had the same deletion.
+  Further splits (same protocol, 7 rounds of the variant unless it crashed):
+  - H6 rb_H6_tech_bits (technical + small base pieces, highway ground, guardrail, 2 crates; 99 spawned): fine.
+  - H5's outer wall = "hesco wall" (1 hesco.xml instance + 5 big brush voxboxes, brush airbase_hesco.vox, 9.6-36.8 m)
+    + "cinderblocks" / "hedgehogs" (31 barricades.vox shapes).
+  - H7 rb_H7_tech_hesco (technical + hesco wall; 86 spawned): fine.
+  - H8 rb_H8_tech_barricades (technical + cinderblocks + hedgehogs; 111 spawned): fine.
+  - H5 repeated (technical + both halves; 117 spawned): crashed again on its first round (0xC0000005). Reproducible.
+  So no single part of the wall is needed: each half alone survives, both together crash. Points to an amount (of
+  shapes / voxel data in one spawn that is broken up at once) rather than a particular asset; not proven. Still
+  open: the role of the round-1 deletion in the same tick (cook_mode "keep"), and whether it is the explosion's
+  breakage volume (e.g. H8 with a bigger Explosion).
+  - H5 with cook_mode "keep" (nothing deleted: round 1's blown-up, busy-looping technical stays, so the host stays
+    slow the whole time): 7 rounds fine. Against 2 of 2 crashes on the first round with the deletion.
+  => The deletion matters: the crashing tick deletes round 1's vehicles (Delete(vehicle) on a wreck blown up ~40 s
+  earlier, the one the busy loop names) AND spawns a fresh H5 AND blows up its technical. A steadily slow host alone
+  is not enough. Not yet known: whether the busy loop / slow frames matter at all (the deletion with tank_busy 0), and
+  whether the spawn + explosion must be in the SAME tick as the deletion.
+  - Busy loop off (tank_busy 0, host at normal speed), deletion on, H5 rounds: run 1: the client crashed in ROUND 1
+    (0xC0000005, ~3 s after round 1's normal roadblock3 technical was blown up; no deletion, no H5 yet; free RAM read
+    1055 MB at the crash vs ~3 GB in the other runs). Repeat: round 1 fine, then 7 H5 rounds incl. the round-2
+    deletion fine.
+  => The busy loop matters too: deletion + fresh H5 + explosion crashed 2 of 2 with the slowed wreck, 0 of 1 without.
+  The run-1 crash (normal host, no deletion, first explosion of a full roadblock3) fits none of the patterns, so
+  a plain roadblock3 explosion can crash it too, rarely: these are small samples, not certainties.
+  Standalone repro attempt (2026-11-27, mod "MP Client Crash Repro" in Documents/Teardown/mods, NOT in the repo:
+  flat 300 m level, main.lua + sandbox.lua, MOD/repro.lua; prefab_a = rb_H2_nomarkers, prefab = rb_H5_tech_wall, their
+  vox files copied at the same relative paths; cycle: spawn A, Explosion at its technical 20 s later + server busy
+  loop, 40 s later in one tick Delete A's vehicles + spawn B + Explosion at B's technical). NO crash in any of:
+  - A = H5 (1 vehicle), host busy 400k then 1M (host frames at the 33 ms cap): 4 crash points;
+  - A = H5 + roadblock3's 3 other vehicles (4 vehicles deleted): 1 crash point;
+  - A = full no-marker roadblock3 (956 entities, exactly H2): 1 crash point;
+  - + client busy loop (client frames ~30-33 ms): 3 crash points;
+  - + 300 small dynamic boxes pushed every tick (network load): 3 crash points.
+  So the same spawn / explosion / delete sequence that crashes 2 of 2 inside Mors Longa does not crash in an empty
+  level, even with both sides at the frame cap. Something else in the Mors Longa scene is needed (not identified:
+  the large static scene / terrain, the mod's many scripts and their ClientCalls / synced keys, NPCs, ...).
+  Stripping Mors Longa (same H5 sequence; level copies with only some of the level's script groups, written by
+  scratchpad strip_level.py into Release dev_probe/strip_<tag>*.xml; scene unchanged; host busy loop raised to 1.2 M
+  where the lighter level stayed under the 33 ms cap; "crash point" = one deletion + H5 spawn + explosion round):
+  - S0 control (every script, via the same tool): crashed on its first crash point (0xC0000005).
+  - S1 only MLSandbox: 0 / 2.   S2 player side (PlayerBody, InventoryMod, ToolsAndWeapons + base): 0 / 2.
+  - S3 world side (MorsLonga, ProceduralGeneration, NPCs + base): 0 / 2.   S4 = S3 + InventoryMod: 0 / 2.
+  - S5 = S4 + PlayerBody (= everything except ToolsAndWeapons: PlaceTool, Weld, Grenades): 0 / 2.
+  - S6 only ToolsAndWeapons + base: 0 / 1.
+  With every script: 3 of 3 crash points crashed (H5 x2 earlier + S0); every subset: 0 of 11. No single group is
+  enough, and even "all but the three tool scripts" survived twice. Reading (not proven): it needs the combined
+  load / traffic of (nearly) all scripts, or the samples are too small. Next would be leave-one-out runs (S0 minus
+  one group each) with more crash points per variant.
+  Leave-one-out and controls (same day):
+  - L_NPCs (all but RandomEnemy / RandomVehicleEnemy, host loop 1.2 M to stay at the cap): 0 / 2.
+  - S0 control again: crash point 1 survived, crash point 2 crashed (1 / 2). In a third S0 session the client
+    crashed right after the round-1 roadblock3 spawn, before any explosion / deletion / slow host.
+  - S1 with the host's REAL frame time matched to S0 (the 33 ms readout is capped; S0's game clock runs at ~0.6x
+    real time = ~56 ms real frames; S1 needed a 1.9 M loop for the same): 0 / 2.
+  - lib/DeleteLog.lua (crash breadcrumbs, always on; ~380 of the client's first 580 log lines are its replicated
+    missing-sound loads, mostly GenerateRoad and goreai_main) switched off via a probe switch (Release copy only:
+    level.debug.dl_off): S0 still crashed (1 / 2). Not the cause. (Its constant traffic is still worth gating before
+    the Workshop release.)
+  Totals with the full script set: 5 crashes in 8 crash points + 2 crashes outside them (plain roadblock3 spawn);
+  every reduced variant: 0 in 17. The crash is probabilistic; with 2 samples per variant the bisect cannot tell
+  "needed" from "unlucky". The last game crash report on disk (2026-11-20, a Workshop session) has the native stack
+  ... ShapeInterpTransform+0x1a <- PhysicsUpdate <- SceneUpdate <- GameTick: the engine reading a shape's
+  interpolated transform inside its physics step, as in "Engine crash in physics" above. The MP test windows
+  write no crash report of their own.
+  Mitigation try (user OK): the cook-off's per-pulse burst (15 MakeHoles + debris Spawns in one tick) queued and
+  drained 3 holes + 1 spawn per tick (Immersive_Tank.lua IT_QueueWork / IT_DrainWork; level.debug.it_burst = old
+  behaviour; mock-tested). In-game, full level, tank script on, real cook-off rounds: the client crashed during
+  round 1 (0xC0000005; its log ends at the join, so the moment is unknown: possibly the roadblock3 spawn itself,
+  as in the two plain-spawn crashes above). So spreading the cook-off's work does NOT prevent the crash.
+  Reverted (user, 2026-11-27): Immersive_Tank.lua makes the holes / spawns in the same tick again.
+  lib/DeleteLog.lua is now off unless savegame.mod.debug_deletelog (kept: it was constant replicated traffic).
 * Stacked roadblocks / loot after a fast run (user screenshot 2026-11-27, E21's end: a sign gantry pile): measured.
   (1) Starvation: during auto-travel the spawners after RandomVehicle got (almost) no spawn slot: from minute 1 to 8
   no roadblock, building, loot, enemy or sign spawned, then at travel end 8 roadblocks within 1 s, 487 loot, 56 signs

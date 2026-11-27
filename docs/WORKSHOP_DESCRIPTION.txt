@@ -19,8 +19,18 @@ Mors Longa Revival brings the original to Teardown 2.x and its co-op multiplayer
 [*]Many original bugs fixed along the way. The full list of changes against the original is in [url=https://github.com/OfficialSirH/Mors-Longa-Revival/blob/revival/docs/CHANGES.md]CHANGES.md[/url], unfinished or set-aside content in [url=https://github.com/OfficialSirH/Mors-Longa-Revival/blob/revival/docs/STATUS.md]STATUS.md[/url].
 [/list]
 
-[b]Status:[/b] Everything is tested in single-player. Multiplayer has been tested to a limited extent with two players within the local multiplayer. There's a rare crash where the game closes without an error, cause not found yet.
+[b]Status:[/b] Everything is tested in single-player. Multiplayer has been tested to a limited extent with two players within the local multiplayer. Joined players can hit a crash, see the known issue below.
 Not yet in the port: the CH-47 and Hind helicopters (single-player only for now), horde mode (unfinished in the original too), the unfinished PKM, M9, Bauer-553 and MGL guns, and the AGS-30 aiming up and down.
+
+[h2]Known issue: multiplayer crash for joined players[/h2]
+In multiplayer, the game of a [b]joined player[/b] (not the host) can close suddenly, without an error message (a native crash, 0xC0000005 access violation). The host's game keeps running, and the crashed player can join again.
+[list]
+[*][b]Not affected:[/b] single-player and the host.
+[*][b]When it happens:[/b] at random, but much more often during heavy moments while the host's frame rate is low: large roadside compounds being spawned (the military roadblock with its vehicles), explosions and burning vehicles, tank cook-offs.
+[*][b]Cause:[/b] a crash inside Teardown's engine (its physics step), not a Lua error of this mod. Testing narrowed the trigger down but found no single script or object that causes it, and no workaround is known yet.
+[*][b]If you want to help:[/b] note what was happening right before the crash and send the crash report from %LOCALAPPDATA%\Teardown\crash\ in the comments.
+[/list]
+Investigation notes: [url=https://github.com/OfficialSirH/Mors-Longa-Revival/blob/revival/docs/STATUS.md]STATUS.md[/url].
 
 [h2]Story[/h2]
 The Country of Alashya, heavily influenced by America in the middle east, has entered lockdown due to a deadly, paranoia inducing virus. Civilians are outraged, attempting to flee the country, but the Alashyan government has shut down the inner cities and rural areas making it almost impossible to leave. Insurgents and anarchists have risen up. The population is frantic as everyone is trying escape Alashya. The AAF forces have now been given the green light to eliminate anyone attempting to escape through the country's vast highways with lethal force.

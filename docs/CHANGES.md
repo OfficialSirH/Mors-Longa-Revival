@@ -619,3 +619,14 @@ Behaviour changes decided by the user:
   (only the 3234 plate lines changed; chunks unchanged). Re-measured in game against the original voxagon: same
   height (43.971 .. 44.211 both). The slab over the ditch in the screenshot is the original level's (same outline
   in 9dde6dd).
+* Client players' hitboxes kept (2026-11-27, user screenshot: red "util_table.lua:31: bad argument #2 to 'random'
+  (interval is empty)" on the host at the end of a 21 km two-player run). Measured: the client player's six hitbox
+  triggers (player/PlayerHitboxes.lua) were gone (host 6, client 0), so every melee NPC hitting that player picked from
+  an empty set (goreai_melee.lua -> GetRandomPairsValue). The spawned sets are tagged `nodelete` now (RemoveRoad deletes
+  untagged triggers behind the line; that this is what removed them is likely, not measured), a set that lost a
+  trigger is spawned again (checked in game: deleted client set back the next tick), and GetRandomKey returns nil for
+  an empty table (lib/TDSU/util_table.lua; the melee caller already checks for nil).
+* Crash breadcrumbs off by default (2026-11-27): lib/DeleteLog.lua (added 2026-11-20) wrote a replicated missing-sound
+  log line on every frame a script deleted / spawned / made holes (~380 of a client's first 580 log lines). It writes
+  only when `savegame.mod.debug_deletelog` is true now (checked once a second). Not the cause of the MP client crash
+  (measured: the crash happened with it off, docs/STATUS.md), but no reason to ship it on.

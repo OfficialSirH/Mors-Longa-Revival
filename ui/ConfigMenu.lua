@@ -183,10 +183,72 @@ end
 -- "file:<prefab path>" (any MOD/ prefab, spawned like the kinds above), or to "delete"; it runs once and is cleared.
 -- The result lands in level.debug.perftest_result. A bridge script can't spawn this mod's prefabs itself (MOD/ is the
 -- spawning script's mod).
+-- (DEBUG client-crash hunt 2026-11-27) "freshhole:<ticks>": spawns roadblocks/roadblock3.xml 14 m in front of the host,
+-- then on each of the next <ticks> ticks makes 15 holes (like the tank cook-off's MakeHole loop) in its vehicles'
+-- bodies. "freshhole:0" makes them all in the spawn tick itself (control). Tests whether changing just-spawned
+-- server entities before the client has them all crashes the client.
+FreshHole = nil
+local function TickFreshHole()
+    local f = FreshHole
+    if not f then return end
+    local made = 0
+    for _, b in ipairs(f.bodies) do
+        if IsHandleValid(b) then
+            local mi, ma = GetBodyBounds(b)
+            for i = 1, 15 do
+                if made >= 15 then break end
+                MakeHole(VecLerp(mi, ma, math.random()), 0.4, 0.4, 0.4)
+                made = made + 1
+            end
+        end
+        if made >= 15 then break end
+    end
+    f.left = f.left - 1
+    f.holes = f.holes + made
+    if f.left <= 0 then
+        SetString("level.debug.perftest_result", string.format("%.2f freshhole done: %d holes", GetTime(), f.holes))
+        FreshHole = nil
+    end
+end
+
 function TickPerfTestRequest()
+    if FreshHole and not FreshHole.fresh then TickFreshHole() end
+    if FreshHole then FreshHole.fresh = nil end
     local req = GetString("level.debug.perftest_request")
     if req == "" then return end
     SetString("level.debug.perftest_request", "")
+    -- (DEBUG 2026-11-27) "freshcall:<call|none>": roadblock3 like freshhole, plus in the same tick a probe script
+    -- (Release copy only: dev_probe/ccprobe.lua) that sends a ClientCall every tick for 40 ticks ("none": silent)
+    local fcMode = req:match("^freshcall:(%a+)$")
+    if fcMode then
+        local host = GetPlayerTransform(1)
+        local fwd = TransformToParentVec(host, Vec(0, 0, -1)) fwd[2] = 0 fwd = VecNormalize(fwd)
+        local side = Vec(fwd[3], 0, -fwd[1])
+        local k = GetInt("level.debug.freshhole_n") % 8
+        SetInt("level.debug.freshhole_n", k + 1)
+        local pos = VecAdd(VecAdd(host.pos, VecScale(fwd, 14)), VecScale(side, (k - 4) * 30))
+        SetString("level.debug.freshcall_mode", fcMode)
+        local n = #Spawn("MOD/prefabs/spawnables/roadblocks/roadblock3.xml", Transform(pos, host.rot), true)
+        Spawn("<script file='MOD/dev_probe/ccprobe.lua'/>", Transform(pos), true)
+        SetString("level.debug.perftest_result", string.format("%.2f freshcall %s: %d entities", GetTime(), fcMode, n))
+        return
+    end
+    local fh = tonumber(req:match("^freshhole:(%d+)$") or "")
+    if fh then
+        local host = GetPlayerTransform(1)
+        local fwd = TransformToParentVec(host, Vec(0, 0, -1)) fwd[2] = 0 fwd = VecNormalize(fwd)
+        local side = Vec(fwd[3], 0, -fwd[1])
+        local k = GetInt("level.debug.freshhole_n") % 8
+        SetInt("level.debug.freshhole_n", k + 1)
+        local pos = VecAdd(VecAdd(host.pos, VecScale(fwd, 14)), VecScale(side, (k - 4) * 30))
+        local bodies = {}
+        for _, e in ipairs(Spawn("MOD/prefabs/spawnables/roadblocks/roadblock3.xml", Transform(pos, host.rot), true)) do
+            if GetEntityType(e) == "vehicle" then bodies[#bodies + 1] = GetVehicleBody(e) end
+        end
+        FreshHole = { bodies = bodies, left = math.max(fh, 1), holes = 0, fresh = fh > 0 }
+        if fh == 0 then TickFreshHole() end
+        return
+    end
     if req == "delete" then server.perfTestDelete() SetString("level.debug.perftest_result", "deleted") return end
     -- (2026-11-20) "travel:<km>": the debug menu's Auto Travel for the host (0 stops it), for long crash-hunt runs
     local km = tonumber(req:match("^travel:([%d%.]+)$") or "")

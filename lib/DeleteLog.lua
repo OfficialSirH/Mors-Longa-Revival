@@ -106,8 +106,22 @@ if not DeleteLogInstalled and Delete then
 		end
 	end
 
+	-- (2026-11-27) off unless savegame.mod.debug_deletelog is true: every server line is a replicated LoadSound (~380 of
+	-- a client's first 580 log lines); it did not cause the MP client crash (docs/STATUS.md) but should not ship on.
+	local onT, on = -1, false
+	local function enabled()
+		local t = GetTime()
+		if t - onT >= 1 or t < onT then onT = t on = GetBool("savegame.mod.debug_deletelog") end
+		return on
+	end
+
 	local function flush(side)
 		if L.n == 0 then return end
+		if not enabled() then
+			for _, c in ipairs(ORDER) do L[c] = nil end
+			L.n = 0
+			return
+		end
 		local parts = {}
 		for _, c in ipairs(ORDER) do
 			local e = L[c]
@@ -127,6 +141,7 @@ if not DeleteLogInstalled and Delete then
 
 	-- (2026-11-20) an event line of its own, written at once (GenerateRoad: each world shift, "WORLDSHIFT<bodies moved>")
 	function DeleteLogNote(text)
+		if not enabled() then return end
 		L.lines = L.lines + 1
 		LoadSound(string.format("MOD/DL/%d_t%.1f_%s_%s.ogg", L.lines, GetTime(),
 			string.gsub(DL_LABEL or "script", "[^%w]", ""), (string.gsub(text, "[^%w%-]", ""))))

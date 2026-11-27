@@ -40,6 +40,8 @@ function GetRandomKey(tb)
 
 	for key, _ in pairs(tb) do table.insert(keys, key) end
 
+	-- (2026-11-27) an empty table gives nil (math.random(1, 0) raised "interval is empty"; callers check for nil)
+	if #keys == 0 then return nil end
 	return GetRandomArrayValue(keys)
 
 end
