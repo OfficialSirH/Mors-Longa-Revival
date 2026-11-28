@@ -138,6 +138,34 @@ PLAYERS[1].pos = Vec(-40,0,0)
 ReturnToShadowVolume()
 check(DistanceProgressed == 160, "after the shift the counter keeps counting continuously (+10 m)")
 
+-- (2026-11-28) the shift keys are synced writes: cleared once after a shift, not written on every tick without one
+do
+	local synced, shiftKeys, flag, dist, distSynced = 0, 0, nil, nil, 0
+	local oldSetBool, oldSetFloat = SetBool, SetFloat
+	function SetBool(k, v, sync)
+		if sync then synced = synced + 1 end
+		if k == "level.map_moved" then flag = v if sync then shiftKeys = shiftKeys + 1 end end
+	end
+	function SetFloat(k, v, sync)
+		if sync then synced = synced + 1 end
+		if k:find("map_move_vec", 1, true) and sync then shiftKeys = shiftKeys + 1 end
+		if k == "savegame.mod.distanceProgressed" then dist = v if sync then distSynced = distSynced + 1 end end
+	end
+	ShiftKeysSet = true -- a shift happened on the tick before
+	ReturnToShadowVolume()
+	check(shiftKeys == 4 and flag == false, "tick after a shift: map_moved and the move vector cleared once (4 synced writes)")
+	synced = 0
+	for i = 1, 10 do ReturnToShadowVolume() end
+	check(synced == 0, "ticks without a shift, distance unchanged: no synced writes")
+	-- distance: the local value every tick, the synced write only when the whole meter changes
+	distSynced = 0
+	PLAYERS[1].pos = Vec(-39.6,0,0) ReturnToShadowVolume() -- 160.4 m: same whole meter
+	check(math.abs(dist - 160.4) < 1e-6 and distSynced == 0, "distance within the same meter: written locally, not synced")
+	PLAYERS[1].pos = Vec(-38.9,0,0) ReturnToShadowVolume() -- 161.1 m
+	check(math.abs(dist - 161.1) < 1e-6 and distSynced == 1, "next whole meter: synced write")
+	SetBool, SetFloat = oldSetBool, oldSetFloat
+end
+
 -- shift re-sync (2026-11-17 cheaper version): multiplayer only, shapes of 500+ voxels, one set per shape and pass
 -- (1 mm up, the next pass back down), a pass is queued and worked off SHIFT_RESYNC_PER_FRAME shapes per frame
 check(#ShiftResyncJobs == 1 and ShiftResyncJobs[1].mark == 11, "shift remembers the newest world-body shape (11)")

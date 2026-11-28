@@ -40,9 +40,9 @@ Best primary sources, in order:
 5. mplib: https://github.com/tuxedolabsorg/mplib. The API web page truncates in WebFetch; use script_defs.lua.
 
 ## Workflow
-* Agent runs on the user's PC: Git Bash + PowerShell, no system Lua. Per session:
-  * Lua 5.1: build from `https://github.com/lua/lua` (`git checkout v5.1.1`;
-    `clang -O1 -w -o lua51.exe $(ls *.c | grep -vE '^(luac|print|ltests)\.c$')`, LLVM is installed).
+* Agent runs on the user's PC: Git Bash + PowerShell, no Lua on PATH:
+  * Lua 5.1: `C:/Users/Micah/tools/lua51/lua51.exe`, built once (2026-11-28) from `https://github.com/lua/lua`
+    `v5.1.1` (sources in `src/` beside it; rebuild: tools/porting/README.md "Setup").
   * Python 3.13 is installed (`python`; `python3` is not on PATH).
   * Blender 5.2 with Blender MCP (`mcp-for-blender`, server registered in the repo's `.mcp.json`, telemetry off):
     the user starts it in Blender (N panel → "MCP for Blender" → Start MCP Server). Used for vehicle seats ([VEHICLES](VEHICLES.md)).

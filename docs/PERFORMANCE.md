@@ -460,6 +460,11 @@ Phase 5 step 4 (2026-11-14/15). How generation and NPCs work otherwise: [SYSTEMS
   traffic does not show in Windows' per-process counters).
 * Synced keys written every tick (GenerateRoad, Fuel, inventory): now on change. In another mod (Hive Breach) the
   same fix halved a server tick (0.70 -> 0.35 ms).
+  Two GenerateRoad leftovers fixed 2026-11-28: the world-shift keys (`level.map_moved`, `level.map_move_vec.1-3`) were
+  cleared with 4 synced writes on every tick without a shift (now once, on the tick after a shift: same one-tick
+  pulse for the readers), and `savegame.mod.distanceProgressed` was a synced write every tick (now written locally
+  every tick for the host's scripts, synced only when the whole meter changes, which is all the HUD shows). Mock
+  test in test_generateroad.lua; saving not measured.
 * Collector pause (re-checked 2026-11-26 against the skill's "pause 500: -25 % in a heavy script"): already done
   where it pays (goreai_main, 2026-11-17 above); the other scripts' collector runs every few seconds (their garbage
   is small against their heap), RemoveRoad's share of its 0.4-0.8 ms is small. No change.

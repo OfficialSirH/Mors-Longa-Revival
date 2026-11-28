@@ -42,7 +42,9 @@ Read next:
 ## Environment (gotchas, details in docs/ENGINE.md "Workflow")
 
 * Repo `C:\Projects\Mors Longa`; Teardown install and Workshop mods are added as extra working directories.
-* No system Lua: build Lua 5.1 with clang (commands in the tools README). Python 3.13 is installed (`python`).
+* Lua 5.1 (not on PATH): `C:/Users/Micah/tools/lua51/lua51.exe` (Git Bash: `/c/Users/Micah/tools/lua51/lua51.exe`),
+  built 2026-11-28 from lua/lua v5.1.1 (sources in `src/` next to it; rebuild commands in the tools README). Don't
+  build into the scratchpad (it is per session). Python 3.13 is installed (`python`).
 * Line endings: everything is LF (`.gitattributes`, normalized 2026-11-08); write LF.
 * Converters are frozen (2026-11-14, `tools/porting/history/`): their output files are ordinary source, edit them
   directly. Never re-run a rebuild converter (it would overwrite those edits).

@@ -3,10 +3,11 @@
 Helpers for converting Mors Longa scripts to Teardown 2.x (`#version 2`). Rules: `docs/PORTING.md`; context and
 engine facts: `docs/ENGINE.md` (index: `docs/TECHNICAL_REFERENCE.md`). Run everything from the repo root.
 
-## Setup (per session, user's PC)
+## Setup (user's PC)
 
-* Lua 5.1: clone `https://github.com/lua/lua`, `git checkout v5.1.1`, then (Git Bash, LLVM installed)
-  `clang -O1 -w -o lua51.exe $(ls *.c | grep -vE '^(luac|print|ltests)\.c$')`.  No Lua at all: `texlua` (TeX Live, Lua 5.3) runs `check.lua` and `toplevel.lua`.
+* Lua 5.1: built once at `C:/Users/Micah/tools/lua51/lua51.exe` (2026-11-28; use it as `lua5.1` in the commands
+  below). To rebuild: in `C:/Users/Micah/tools/lua51/src` (a clone of `https://github.com/lua/lua` at `v5.1.1`), Git
+  Bash, LLVM installed: `clang -O1 -w -o ../lua51.exe $(ls *.c | grep -vE '^(luac|print|ltests)\.c$')`.  No Lua at all: `texlua` (TeX Live, Lua 5.3) runs `check.lua` and `toplevel.lua`.
 * Python: `python` (3.13) is installed on the user's PC (`python3` is not on PATH).
 
 ## Analysis

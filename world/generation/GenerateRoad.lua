@@ -252,6 +252,7 @@ function UnusedPuzzlePieces()
 	return out
 end
 
+ShiftKeysSet = true -- the shift keys hold a value that still has to be cleared (true: clear once at the start)
 function ReturnToShadowVolume()
 
 	local pointTrans = GetLocationTransform(point)
@@ -320,7 +321,11 @@ function ReturnToShadowVolume()
 		if GetBool('Level.Debug')then DebugPrint(GetTime().." teleported everything by: "..shiftDist)end
 		if GetBool('Level.Debug')then DebugPrint(GetTime().." player now at: "..VecStr(GetGenerationPlayerPos()))end
 		if GetBool('Level.Debug')then DebugPrint(GetTime().." ----------RETURNED SHADOW VOLUME----------")end
-	else
+		ShiftKeysSet = true
+	elseif ShiftKeysSet then
+		-- (2026-11-28) cleared once on the tick after a shift instead of every tick: each synced write goes to every
+		-- client (4 synced writes per tick before). Readers see the same one-tick pulse as before.
+		ShiftKeysSet = false
 		SetBool("level.map_moved", false, true)
 
 		SetFloat(reg_map_move_vec .. ".1", 0, true)
@@ -345,7 +350,16 @@ function ReturnToShadowVolume()
 		DistanceProgressed = 0
 	end
 
-	SetFloat("savegame.mod.distanceProgressed", ternary(GetBool("level.reset_distanceProgressed"), 0, DistanceProgressed), true)
+	-- (2026-11-28) the full value locally every tick (the host's scripts: NPCs, prefabs, helicopters); the synced write
+	-- that reaches joined clients (HUD in whole meters, debug menu) only when the whole meter changes, not every tick
+	local dist = ternary(GetBool("level.reset_distanceProgressed"), 0, DistanceProgressed)
+	local meter = math.floor(dist)
+	if meter ~= LastSyncedDistanceMeter then
+		LastSyncedDistanceMeter = meter
+		SetFloat("savegame.mod.distanceProgressed", dist, true)
+	else
+		SetFloat("savegame.mod.distanceProgressed", dist)
+	end
 
 	SetBool("level.reset_distanceProgressed", false)
 
