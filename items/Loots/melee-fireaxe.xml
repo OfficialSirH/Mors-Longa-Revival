@@ -1,6 +1,6 @@
 <prefab version="1.2.0">
 	<group>
-		<body tags="Loot=melee-FireAxe_Fire-Axe_200_200 interact=Fire-Axe unbreakable" pos="0 .05" dynamic="true">
+		<body tags="Loot=melee-fireaxe_Fire-Axe_200_200 interact=Fire-Axe unbreakable" pos="0 .05" dynamic="true">
 			<group name="Wood" prop0="color=1 .85 .11" prop1="material=wood">
 				<voxbox name="Grip" tags="Grip" pos="-.05 -.05 -.45" rot="0" size="1 1 7"/>
 			</group>

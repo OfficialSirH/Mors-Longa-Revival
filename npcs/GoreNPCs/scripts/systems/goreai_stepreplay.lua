@@ -13,10 +13,22 @@
 
 StepReplayReal = StepReplayReal or {}
 StepReplayList = nil          -- the list the current npc's Constrain* calls are recorded into (nil: not recording)
+StepReplayCount = 0           -- entries recorded into StepReplayList in this run
+StepReplayTr = {}             -- body -> its transform, read once per npc run (bodies do not move while Lua runs)
 GoreUpdateFrame = -1          -- frame (ConfigMemoGen) of the last full run
 GorePendingDt = 0             -- time of steps replayed since the last full run
 GoreFrameDt = 1 / 60          -- the time a full run covers
 GoreNavInterval = false       -- (thinking) true once every 0.25 s of game time, on a full run
+
+-- (2026-11-29, performance) recording allocated ~5 tables per Constrain* call (the args table, the entry, and the
+-- body transform for the refresh check: ~180 calls per run with 10 npcs). Now each npc keeps its entries and their
+-- args tables from run to run (npc.replay, filled in place), the args are copied without a vararg table, and the
+-- body transform for the refresh check is read once per body per npc run. Same entries, same replay.
+local function sameVec(t, a, n)
+	local d = 0
+	for k = 1, n do d = d + math.abs(t[k] - a[k]) end
+	return d < 1e-5
+end
 
 local NAMES = { "ConstrainVelocity", "ConstrainAngularVelocity", "ConstrainPosition", "ConstrainOrientation" }
 
@@ -25,25 +37,77 @@ if not StepReplayInstalled then
 	for _, name in ipairs(NAMES) do
 		local real = _G[name]
 		StepReplayReal[name] = real
+		local isPos, isRot = name == "ConstrainPosition", name == "ConstrainOrientation"
 		_G[name] = function(...)
 			local rec = StepReplayList
 			if rec then
-				local args = { ... }
-				local entry = { name = name, n = select("#", ...), args = args }
-				-- the first point / rotation is the body's own current transform: refresh it when replaying
-				if name == "ConstrainPosition" and args[1] and args[3] then
-					local p = GetBodyTransform(args[1]).pos
-					entry.refresh = math.abs(p[1] - args[3][1]) + math.abs(p[2] - args[3][2]) + math.abs(p[3] - args[3][3]) < 1e-5
-				elseif name == "ConstrainOrientation" and args[1] and args[3] then
-					local r = GetBodyTransform(args[1]).rot
-					entry.refresh = math.abs(r[1] - args[3][1]) + math.abs(r[2] - args[3][2]) + math.abs(r[3] - args[3][3])
-						+ math.abs(r[4] - args[3][4]) < 1e-5
+				local i = StepReplayCount + 1
+				StepReplayCount = i
+				local e = rec[i]
+				if not e then
+					e = { args = {} }
+					rec[i] = e
 				end
-				rec[#rec + 1] = entry
+				local a = e.args
+				local a1, a2, a3, a4, a5, a6, a7 = ...
+				a[1], a[2], a[3], a[4], a[5], a[6], a[7] = a1, a2, a3, a4, a5, a6, a7
+				e.name, e.n, e.refresh = name, select("#", ...), false
+				-- the first point / rotation is the body's own current transform: refresh it when replaying
+				if (isPos or isRot) and a1 and a3 then
+					local t = StepReplayTr[a1]
+					if not t then
+						t = GetBodyTransform(a1)
+						StepReplayTr[a1] = t
+					end
+					if isPos then e.refresh = sameVec(t.pos, a3, 3) else e.refresh = sameVec(t.rot, a3, 4) end
+				end
 			end
 			return real(...)
 		end
 	end
+end
+
+--- Start recording one npc's holds (into npc.replay, reusing its entries).
+function StepReplayNpcBegin(npc)
+	local list = npc.replay
+	if not list then
+		list = {}
+		npc.replay = list
+	end
+	StepReplayList = list
+	StepReplayCount = 0
+	for b in pairs(StepReplayTr) do StepReplayTr[b] = nil end
+end
+
+--- Stop recording: entries past this run's count are dropped.
+function StepReplayNpcEnd(npc)
+	local list = StepReplayList
+	if list then
+		for i = #list, StepReplayCount + 1, -1 do list[i] = nil end
+	end
+	StepReplayList = nil
+	for b in pairs(StepReplayTr) do StepReplayTr[b] = nil end
+end
+
+--- (2026-11-29, performance) A body's transform, read once per npc run: physics does not move bodies while Lua runs,
+--- and the run's holds read the same few bodies many times (each GetBodyTransform makes 3 new tables). Inside a
+--- recorded run (a living npc in update_npcs_full) the same table is returned for the same body: callers must NOT
+--- modify it. Outside a run it is a plain GetBodyTransform.
+function NpcBodyTr(body)
+	if not StepReplayList or not body then return GetBodyTransform(body) end
+	local t = StepReplayTr[body]
+	if not t then
+		t = GetBodyTransform(body)
+		StepReplayTr[body] = t
+	end
+	return t
+end
+
+-- physics steps per full npc run (at least): default 1 (one full run per frame); level.goreai.update_every overrides
+-- it for tests (2 = every 2nd step at 60 FPS)
+function UpdateEvery()
+	local n = GetInt("level.goreai.update_every")
+	return n > 0 and n or 1
 end
 
 function StepReplayOn()
@@ -56,7 +120,19 @@ function StepReplayBegin(dt, frame)
 	-- debug readout: full runs / replayed steps in the last second (level.debug.npc_steps)
 	StepCount = StepCount or { full = 0, replay = 0, at = GetTime() }
 	if GetTime() - StepCount.at >= 1 then
-		SetString("level.debug.npc_steps", StepCount.full .. " full, " .. StepCount.replay .. " replayed")
+		-- (2026-11-29) also the Constrain* calls one full run recorded, by kind, over all living npcs
+		local holds, living, kinds = 0, 0, {}
+		for _, npc in pairs(NPCs or {}) do
+			if npc.replay and not npc.dead then
+				living = living + 1
+				holds = holds + #npc.replay
+				for _, e in ipairs(npc.replay) do kinds[e.name] = (kinds[e.name] or 0) + 1 end
+			end
+		end
+		local k = {}
+		for name, c in pairs(kinds) do k[#k + 1] = name:gsub("Constrain", "") .. " " .. c end
+		SetString("level.debug.npc_steps", StepCount.full .. " full, " .. StepCount.replay .. " replayed; holds per run "
+			.. holds .. " for " .. living .. " npcs (" .. table.concat(k, ", ") .. ")")
 		StepCount.full, StepCount.replay, StepCount.at = 0, 0, GetTime()
 	end
 	local full = StepReplayBegin_(dt, frame)
@@ -70,8 +146,14 @@ function StepReplayBegin_(dt, frame)
 		GoreNavInterval = IsTickInterval(UPDATE, 0.25)
 		return true
 	end
-	if GoreUpdateFrame ~= frame then
+	-- (2026-11-29) a full run needs a new frame AND at least UpdateEvery() steps since the last one. Tried as a
+	-- "half-rate update" (2: full runs every 2nd step at 60 FPS, holds replayed between): no measurable gain (profiler
+	-- A/B, 10 npcs, 10 rounds: Script (server) -0.3 +-0.7 ms, CPU total +0.05 +-1.1; replaying the holds costs nothing
+	-- measurable either). Default stays 1 (one full run per frame, as before); kept as a test switch.
+	GoreStepIndex = (GoreStepIndex or 0) + 1
+	if GoreUpdateFrame ~= frame and GoreStepIndex - (GoreLastFullStep or -100) >= UpdateEvery() then
 		GoreUpdateFrame = frame
+		GoreLastFullStep = GoreStepIndex
 		GoreFrameDt = dt + GorePendingDt
 		GorePendingDt = 0
 		local t = GetTime()

@@ -42,5 +42,9 @@ function init_controls()
 		stepTimeMax		= { "number", 0.75 },
 		stepHeightMult	= { "number", 0.6 },
 	})
+	-- (2026-11-29, performance) every field read of a structured table is a HasKey + Get on the registry (~8 per npc
+	-- per run in feetUpdate); the values only change from the debug menu, so read once per frame (MemoConfig,
+	-- systems/goreai_profiler.lua). Writes go through unchanged.
+	FeetData = MemoConfig(FeetData)
 
 end

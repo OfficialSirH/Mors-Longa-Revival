@@ -502,6 +502,9 @@ function DrawConfigUi_mod()
     margin(MarginH, MarginH)
     local tests = {
         { "npcs10", "10 NPCs ahead" }, { "probe", "probe ground (aim)" },
+        -- (2026-11-28) gore military NPCs vs the DEV animated NPCs (dev/anim_npc/, not in the release)
+        { "mil10", "10 military NPCs ahead" }, { "anim10", "10 animated NPCs ahead (dev)" },
+        { "animclear", "delete animated NPCs (dev)" },
         { "delete", "delete test spawns" },
         { "activity", GetBool("savegame.mod.debug.activity") and "spawn activity: ON" or "spawn activity: off" },
         { "budget", "piece budget: " .. math.floor((GetInt("savegame.mod.debug.piece_budget") > 0

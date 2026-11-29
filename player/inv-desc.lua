@@ -730,25 +730,25 @@ DESCRIPTION={
 		},
 	},
 	melee={default_DESC = {"Unknown melee weapon.", "UNKNOWNITEMID"},
-		["melee-Pipe"]={
+		["melee-pipe"]={
 			"Melee weapon",
 		},
-		["melee-Katana"]={
+		["melee-katana"]={
 			"Melee weapon",
 		},
-		["melee-Crowbar"]={
+		["melee-crowbar"]={
 			"Melee weapon",
 		},
-		["melee-Tomahawk"]={
+		["melee-tomahawk"]={
 			"Cool looking axe, for the fancy people who try to look cool, damage wise? it will do damage, for sure, though dont ask for much.",
 		},
-		["melee-BaseballBat"]={
+		["melee-baseballbat"]={
 			"Melee weapon",
 		},
-		["melee-CombatKnife"]={
+		["melee-combatknife"]={
 			"Nice military combat knife. Small, light-weight, and rapid. Give you opponent a stab and they are going down.",
 		},
-		["melee-FireAxe"]={
+		["melee-fireaxe"]={
 			"Standard fire axe. lots of weight for lots of inertia. perfect to chop through things of different materials, flesh or wood.",
 		},
 	},

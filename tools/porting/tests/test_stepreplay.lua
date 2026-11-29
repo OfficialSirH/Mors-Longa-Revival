@@ -6,6 +6,7 @@
 local REG = {}
 function SetString() end
 function GetBool(k) return REG[k] == true end
+function GetInt(k) return REG[k] or 0 end
 local T = 0
 function GetTime() return T end
 UPDATE = 0
@@ -24,13 +25,13 @@ assert(loadstring(src, "goreai_stepreplay.lua"))()
 local function check(cond, msg) if not cond then error("FAIL: " .. msg, 2) end print("ok  " .. msg) end
 
 -- a "full run" of one npc: two holds, one with the body's own current point
-local function fullRun(npc, frame)
-	StepReplayList = {}
-	npc.replay = StepReplayList
+local function fullRun(npc, frame, extra)
+	StepReplayNpcBegin(npc)
 	npc.replayFrame = frame
 	ConstrainPosition(1, 0, GetBodyTransform(1).pos, { 0, 2, 0 }, 8, 100)   -- own point: refreshed on replay
 	ConstrainVelocity(1, 0, { 0, 0, 0 }, { 0, 1, 0 }, 3, 0, 50)
-	StepReplayList = nil
+	if extra then ConstrainAngularVelocity(1, 0, { 0, 1, 0 }, 7, -1, 1) end
+	StepReplayNpcEnd(npc)
 end
 
 local npc = {}
@@ -44,6 +45,19 @@ check(StepReplayBegin(1 / 60, 1) == false, "second step of the same frame: repla
 StepReplayApply(npc.replay)
 check(#calls == 4 and calls[3][1] == "pos" and calls[3][3] == 1.5 and calls[3][4] == 2, "replayed position hold uses the body's current point")
 check(calls[4][1] == "vel" and calls[4][3] == 3, "replayed velocity hold unchanged")
+-- (2026-11-29) entries are reused from run to run; a shorter run drops the extra ones
+local first = npc.replay[1]
+fullRun(npc, 1, true)
+check(#npc.replay == 3 and npc.replay[1] == first and npc.replay[3].name == "ConstrainAngularVelocity" and npc.replay[3].n == 6,
+	"next run reuses the entries, records a 3rd")
+check(npc.replay[1].refresh == true and npc.replay[2].refresh == false, "refresh flags: own point yes, velocity no")
+fullRun(npc, 1)
+check(#npc.replay == 2 and npc.replay[1] == first, "a shorter run drops the extra entry")
+calls = {}
+BODY[1].pos = { 0, 1.5, 0 }
+StepReplayApply(npc.replay)
+check(#calls == 2 and calls[1][3] == 1.5 and calls[2][3] == 3, "replay after reuse: current point, same velocity")
+calls = { 1, 2, 3, 4 }
 -- frame 1, step 3: replay again
 check(StepReplayBegin(1 / 60, 1) == false, "third step: replay")
 -- frame 2: the two skipped steps' time is added to the full run
@@ -66,5 +80,18 @@ check(hits == 8, "navigation interval 4x per second at 30 FPS (" .. hits .. " in
 -- off switch: every step is a full run with its own dt
 REG["level.goreai.no_step_replay"] = true
 check(StepReplayBegin(1 / 60, 99) == true and StepReplayBegin(1 / 60, 99) == true and GoreFrameDt == 1 / 60, "switch off: every step runs fully")
+
+-- (2026-11-29) test switch update_every = 2: a full run needs a new frame and >= 2 steps since the last one
+REG["level.goreai.no_step_replay"] = nil
+REG["level.goreai.update_every"] = 2
+local seq = {}
+for f = 200, 205 do seq[#seq + 1] = StepReplayBegin(1 / 60, f) and "F" or "r" end   -- 60 FPS: one step per frame
+check(table.concat(seq) == "FrFrFr", "60 FPS: full run every 2nd step, replay between (" .. table.concat(seq) .. ")")
+check(math.abs(GoreFrameDt - 2 / 60) < 1e-9, "each full run covers the replayed step too (2/60)")
+seq = {}
+for f = 300, 302 do
+	for step = 1, 3 do seq[#seq + 1] = StepReplayBegin(1 / 60, f) and "F" or "r" end   -- 20 FPS: three steps per frame
+end
+check(table.concat(seq) == "FrrFrrFrr", "20 FPS: still one full run per frame (" .. table.concat(seq) .. ")")
 
 print("all stepreplay tests passed")

@@ -4,7 +4,13 @@ function npc_process_thinking(npc, dt)
         return
     end
 
-    local Dists = DeepCopy(npc.ai.thinking.distances)
+    -- (2026-11-29, performance) a per-npc work copy refilled each run (was DeepCopy: a new table per run)
+    local Dists = npc.ai.thinking.distsWork
+    if not Dists then
+        Dists = {}
+        npc.ai.thinking.distsWork = Dists
+    end
+    for k, v in pairs(npc.ai.thinking.distances) do Dists[k] = v end
 
     local targetDist = math.huge
     if npc.ai.targeting.target then

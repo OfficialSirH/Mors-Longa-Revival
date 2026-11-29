@@ -55,7 +55,9 @@ function tickSandstorm()
 	-- 	DebugWatch("fog" .. index, value)
 	-- end
 
-	SetBool("level.IsSandstorm", sandstorm, true) -- (v2) synced: clients play the storm sound
+	-- (v2) synced: clients play the storm sound. (2026-11-29, performance) written when it changes, not every tick
+	-- (DaynightSync, daynight_main.lua; a synced write goes to every client)
+	DaynightSync("level.IsSandstorm", sandstorm and true or false, SetBool)
 	local sandstormOverride = GetBool("savegame.mod.config.daynight.run_sandstorm")
 
 	if sandstorm or sandstormOverride then

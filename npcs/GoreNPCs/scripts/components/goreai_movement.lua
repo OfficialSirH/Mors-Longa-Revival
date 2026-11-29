@@ -455,7 +455,7 @@ end
 
 function npc_turn_towards(npc, pos)
 
-	local tr = GetBodyTransform(npc.Torso)
+	local tr = NpcBodyTr(npc.Torso) -- (2026-11-29) read once per run (goreai_stepreplay.lua)
 	local rot = QuatLookAt(
 		tr.pos,
 		AutoVecSubsituteY(pos or Vec(0,0,0), tr.pos[2]))
@@ -506,7 +506,7 @@ function npc_stand_idle(npc)
 	npc_stop_attacking(npc)
 
 	npc.nav.path = {}
-	npc.ai.navPos = npc.robot.transform.pos
+	npc.ai.navPos = VecCopy(npc.robot.transform.pos) -- (2026-11-29) own copy: the transform is shared within a run (NpcBodyTr)
 	npc.ai.lookPos = TransformToParentPoint(npc.torsoTr, Vec(0,0,-10))
 
 end

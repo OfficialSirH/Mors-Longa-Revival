@@ -23,6 +23,9 @@
 #include "../weapons/guns/gunperks.lua"
 #include "../weapons/guns/gunnet.lua"
 #include "avf_port/AVF_Glue.lua"
+-- (2026-11-29) gunnet.lua puts an idle hand-held gun's server.tick to sleep; this script's server.tick runs the
+-- whole mounted gun (seats, aiming, firing), so it must stay awake.
+GunNetKeepServerTick = true
 
 MG_AIM_SPEED = 2.0        -- joint motor speed while aiming (rad/s)
 MG_HOLD_STRENGTH = 5000   -- motor strength (aiming and holding)

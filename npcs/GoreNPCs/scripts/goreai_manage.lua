@@ -114,10 +114,18 @@ function tick_npcs(dt)
         --     beep()
         -- end
 
-        for key, shell in ipairs(npc.projectileHandler.shells) do
-            if shell.active then
-                npc_projectile_operations(npc, shell)
+        -- (2026-11-29, performance) the 150 shell records are only scanned while this npc may have one in flight:
+        -- npc.shellsLive is set when it fires (goreai_combat.lua) and cleared by a scan that finds none active
+        -- (was 150 iterations per npc per tick, nearly always finding nothing). Same shells processed.
+        if npc.shellsLive ~= false then
+            local any = false
+            for key, shell in ipairs(npc.projectileHandler.shells) do
+                if shell.active then
+                    any = true
+                    npc_projectile_operations(npc, shell)
+                end
             end
+            npc.shellsLive = any
         end
 
     end
@@ -173,8 +181,12 @@ function npc_rest_dead_tick(npc, deadNPCs)
         end
     end
     npc.health_damage_taken = 0
-    for _, shell in ipairs(npc.projectileHandler.shells) do
-        if shell.active then npc_projectile_operations(npc, shell) end
+    if npc.shellsLive ~= false then -- (2026-11-29) see tick_npcs
+        local any = false
+        for _, shell in ipairs(npc.projectileHandler.shells) do
+            if shell.active then any = true npc_projectile_operations(npc, shell) end
+        end
+        npc.shellsLive = any
     end
 end
 
@@ -186,7 +198,8 @@ function update_npcs(dt)
     local frame = ConfigMemoGen
     if not StepReplayBegin(dt, frame) then
         for index, npc in pairs(NPCs) do
-            if npc.isValid and not npc.dead and npc.replayFrame == frame and npc.replay then
+            -- (2026-11-29) the last full run's holds, also from an earlier frame (half-rate update: UpdateEvery)
+            if npc.isValid and not npc.dead and npc.replay then
                 StepReplayApply(npc.replay)
             end
         end
@@ -213,8 +226,7 @@ function update_npcs_full(dt, frame)
 
             StepReplayList = nil
             if not npc.dead then
-                StepReplayList = {}
-                npc.replay = StepReplayList
+                StepReplayNpcBegin(npc) -- (2026-11-29) records into npc.replay, reusing its entries
                 npc.replayFrame = frame
 
                 npc.HT = GetBodyTransform(npc.Head)
@@ -258,6 +270,8 @@ function update_npcs_full(dt, frame)
                     npc_point_gun(npc)
                     npc_hold_gun(npc)
                 end
+
+                StepReplayNpcEnd(npc)
 
             else
 

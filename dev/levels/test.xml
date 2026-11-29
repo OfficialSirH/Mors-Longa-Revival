@@ -4731,10 +4731,10 @@
 		</group>
 		<group name="melee" pos="0.0 0.0 7.5">
 			<instance pos="-1.0 0.0 0.0" file="MOD/prefabs/Weapons/Melee/CombatKnife.xml"/>
-			<instance pos="0.5 0.0 0.0" file="MOD/items/Loots/melee-FireAxe.xml"/>
-			<instance pos="1.0 0.0 0.0" file="MOD/items/Loots/melee-Tomahawk.xml"/>
-			<instance pos="1.5 0.0 0.0" file="MOD/items/Loots/melee-Crowbar.xml"/>
-			<instance pos="2.0 0.0 0.0" file="MOD/items/Loots/melee-BaseballBat.xml"/>
+			<instance pos="0.5 0.0 0.0" file="MOD/items/Loots/melee-fireaxe.xml"/>
+			<instance pos="1.0 0.0 0.0" file="MOD/items/Loots/melee-tomahawk.xml"/>
+			<instance pos="1.5 0.0 0.0" file="MOD/items/Loots/melee-crowbar.xml"/>
+			<instance pos="2.0 0.0 0.0" file="MOD/items/Loots/melee-baseballbat.xml"/>
 		</group>
 		<group name="vest" pos="0.0 0.0 8.5">
 			<instance file="MOD/items/Loots/vest-gzhel.xml"/>

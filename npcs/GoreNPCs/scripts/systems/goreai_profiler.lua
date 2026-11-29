@@ -38,12 +38,19 @@ local function npcFunction(k)
 end
 
 function GoreProfile_Tick()
-    local on = GetBool("savegame.mod.debug.npcprofile")
+    -- (2026-11-29) level.debug.npcprofile also switches it on (automated tests cannot write this mod's savegame.mod.*)
+    local on = GetBool("savegame.mod.debug.npcprofile") or GetBool("level.debug.npcprofile")
     local alive = 0
     if on then for _, npc in pairs(NPCs) do if not npc.dead then alive = alive + 1 end end end
     local report = CallProfile_Tick(on, npcFunction, math.max(1, alive))
     if not on then shared.npcProfile = nil
-    elseif report then shared.npcProfile = report end
+    elseif report then
+        shared.npcProfile = report
+        -- (2026-11-29) also as text in the registry, for automated tests (level.debug.npc_callprofile)
+        SetString("level.debug.npc_callprofile", string.format("%.0f engine calls/frame, %d alive | by function: %s | api: %s | calls: %s",
+            report.apiPerFrame, alive, table.concat(report.byFunction, "; "), table.concat(report.api, "; "),
+            table.concat(report.calls, "; ")))
+    end
 end
 
 function GoreProfile_Draw()

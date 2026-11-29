@@ -13,6 +13,7 @@ function server.init()
 	RegisterTool("gun-pkm", "PKM", "MOD/assets/vox/pkm.vox", 1)
 	for p in Players() do SetToolAmmo("gun-pkm", 101, p) end -- (v2, Phase 2) enabling: inventory.lua
 	GunNet_ServerInit()
+	GunNetKeepServerTick = true   -- (2026-11-29) its server.tick also hands out ammo to joining players (gunnet.lua)
 end
 
 function server.tick(dt)

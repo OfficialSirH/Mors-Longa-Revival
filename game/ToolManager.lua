@@ -9,7 +9,8 @@ function server.init()
     Init_Settings()
 end
 
-function server.tick()
+-- (2026-11-29, performance) the engine pays several microseconds per frame for every callback a script defines, even an empty one (weapons/guns/gunnet.lua GunNet_Asleep): this one always returned at once, so it is no longer a callback.
+function ToolManager_OldTick()
     -- (v2, Phase 2) tools are now enabled per player by player/inventory.lua (server.tick), using the same rules
     -- (always-allowed list, tutorial, "enable all tools" setting). Running this too would fight it.
     do return end

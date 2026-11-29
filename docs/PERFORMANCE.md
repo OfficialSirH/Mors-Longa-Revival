@@ -448,6 +448,134 @@ Phase 5 step 4 (2026-11-14/15). How generation and NPCs work otherwise: [SYSTEMS
   because of the unset see_timer key; v1's intent was 0.5 s / 2.5 s), damage from lost voxels registers up to 2
   ticks later, standing ground raycasts every 2nd physics step, body-part damage read only after a reported hit.
 
+* NPC cost split with the profiler reader (2026-11-29; MCP profiler_read / profiler_ab: the panel's numbers averaged
+  over ~40 readings per window, A/B rounds alternated; MP test host only, God Mode, 10 military NPCs, profiler open =
+  one physics update per frame). The panel's per-script row shows only part of a script's time: switching off
+  `update_npcs` (goreai_main's server.update) cut "Script (server)" by 4.6 ms but the goreai_main row only by 1.6.
+  Read "Script (server)" for the NPC manager's full cost, not its row.
+  - Same scene, 10 NPCs vs deleted (debug Delete All NPCs): CPU 27.7 vs 12.3 ms, Script (server) 13.2 vs 3.1,
+    physics 2.3 vs 0.5, client scripts 8.8 vs 6.2. So 10 NPCs cost ~15 ms per frame.
+  - `update_npcs` off (NPCs go limp): CPU -8.0 ms (server scripts -4.6, physics -2.0: simulated bodies 154 -> 37).
+  - Its parts (fresh NPCs, calm; each within ~1 sd of noise): robot movement + run assist ~-1.5 ms server scripts,
+    head / jaw / gun / melee holds ~-1.0 (physics -0.2), thinking + navigation ~-0.6 (physics -0.3). No single
+    hot spot: the per-step work is spread over all parts.
+  - Per-NPC goreai_initializer.lua instances (all of them): ~0.3 ms in total. Collector stopped (gc_off): goreai_main
+    -0.75 ms, server scripts -1.2.
+  - Fighting scenes don't hold still: 8 of 10 NPCs died within ~30 s (crossfire), so A/Bs need fresh NPCs.
+  - Half-rate update tried (user request; `level.goreai.update_every` = 2: a full npc run every 2nd physics step at
+    60 FPS, the recorded holds replayed between): no gain. Profiler A/B, 10 rounds: Script (server) -0.3 +-0.7 ms,
+    CPU total +0.05 +-1.1. Not replaying the holds on the skipped steps: +0.9 +-0.8 (noise). One full run records 182
+    Constrain* calls for 10 npcs (110 orientation, 50 position, 22 velocity; readout level.debug.npc_steps). So
+    neither the per-step decision code nor the holds are where the ~10 ms go; the -4.6 ms of `update_npcs` off is
+    mostly what limp npcs stop doing (fighting, shooting, effects). Default stays 1 (unchanged behaviour).
+  - Fighting side (2026-11-29, same setup, fresh 10 NPCs before every A/B, 4 rounds x 3 s; `level.goreai.skip`):
+    - `tick_npcs` off: CPU -3.9 +-1.9 ms, goreai_main -2.0 +-0.6, server scripts -2.2 +-1.3, physics -0.8 +-0.3.
+      Its parts: npc bullets (`npc_projectile_operations`) goreai_main -0.6 +-0.5 + physics -0.8 +-0.6 (the hits:
+      impulses, holes, debris); `npc_manage_gun` -0.5 +-0.4; `npc_process_target` -0.1 +-0.4 and health / shield /
+      stun / sway / voxel count together -0.5 +-0.9 (noise).
+    - `tick_combat`, `tick_blood`, `tick_grenades`, `tick_teams` off together: physics -2.2 +-0.6 (simulated bodies
+      273 -> 145), scripts unchanged. `tick_blood` alone: physics -0.9 +-0.8 (blood drops are dynamic 2-voxel
+      bodies, up to 200-300 kept); the rest is grenade explosions' debris (gameplay, not overhead).
+    - Aim alignment, publishing, bones, npc info, sitting, leak cleanup off together: all noise (+-0.6).
+    - Client scripts with vs without NPCs ("Script" row): -0.4 +-0.5 ms (noise); the earlier +2.6 was another scene.
+    - One round, NPCs fighting vs deleted: CPU 17.5 vs 9.9 ms, server scripts 6.5 vs 2.4, physics 3.0 vs 0.6
+      (simulated bodies 205 vs 12).
+    - Bodies pile up during fights (507 -> 1338 in ~10 min of A/Bs; almost all asleep: small debris, s1 v1-50).
+    - Ranking: the per-step update (`update_npcs`, ~4.6 ms) > `tick_npcs` (~2 ms: bullets ~0.6 + ~0.8 physics,
+      gun handling ~0.5) > blood drops (~0.9 physics). No single hot spot in the Lua.
+  - Ragdoll physics itself (2026-11-29, freshly restarted level, 10 NPCs standing still: thinking, navigation,
+    gun and target skipped, holds and robot running; ~80 readings per window): physics 0.9-1.2 ms vs 0.3 with the
+    NPCs deleted, so ~0.08 ms per standing NPC (~12 awake bodies each). Turning off collision for every NPC shape
+    (280 shapes; shins already have none): no change (2.9 vs 2.4-3.0 ms in the older scene). So the physics seen in
+    fights (2-5 ms) is impacts, debris, blood drops and explosions, plus a test scene that degrades (bodies
+    507 -> 1670 when fighting in one place for ~15 min; in play RemoveRoad clears what the players leave behind),
+    not the ragdolls. Not worth merging bodies (eyes / jaw) or cutting shapes for physics. Same calm scene: server
+    scripts 5.4-6.8 vs 2.9 ms, CPU total 13.6-15.8 vs 10.5.
+
+* Lua allocation of the NPC manager (2026-11-29). No clock in the game's Lua (no `os`, no `debug`, plain Lua 5.1
+  without JIT), so the per-function cost was measured as allocation (`level.goreai.alloc_probe` + `alloc_fns`, kB of
+  new Lua objects while the collector is stopped) and engine calls (call profiler, `level.debug.npcprofile`).
+  - Before: ~16 MB/s with 8-10 NPCs fighting = ~42 kB per living NPC per tick (per-step update ~25-31 kB per NPC per
+    run, NPC tick ~11 kB). Collector off (`gc_off`): goreai_main -0.75 ms, server scripts -1.2 ms.
+  - Largest allocators were the step-replay recorder (~5 tables per Constrain* call, ~180 calls per run), repeated
+    GetBodyTransform of the same bodies within a run (3 tables each), the TDSU helpers (`QuatAngle` ~12 tables per call,
+    alone 2 MB/s from the head hold; `VecDist`, `DirLookAt`, `QuatDiff`), the friendly-fire check (O(n^2), ~15 tables
+    per NPC pair per run) and the NPC bullets' per-player miss distance.
+  - After the changes (docs/CHANGES.md "NPC script performance, Lua side"): ~23 kB per living NPC per tick (update
+    ~16.5 kB per run, tick ~4.6 kB), i.e. -45%. Collector off now: server scripts -0.1 +-0.4 ms, goreai_main
+    -0.01 +-0.3 (6 rounds): the garbage collector's share is below the noise (was ~1 ms).
+  - Engine calls: ~3400 per frame with 9 NPCs (GetBodyTransform 40 per NPC, Vec* maths ~100 per NPC).
+  - Second round (robot movement, gun pointing, FeetData): update ~11.9 kB per NPC per run, tick ~4.3 kB, ~17.6 kB
+    per living NPC per tick in all (-58% from the start). No Lua errors in the log.
+  - Indicative cost now (one round, freshly restarted level, 10 fresh military NPCs fighting vs deleted): CPU total
+    +4.3 ms, server scripts +2.8 (goreai_main row +2.5), physics +1.5. Earlier today, same kind of measurement in an
+    older scene: CPU +7.6, server scripts +4.1, physics +2.4; at the start of the day +15.4 / +10.1. Not a controlled
+    A/B (fights differ, the old code cannot be switched on live), so the gain is an estimate.
+  - Third round, where the rest goes (freshly restarted level, profiler A/Bs):
+    - Half-rate update (`update_every` 2, checked active: 30 full / 30 replayed runs per second) still saves nothing
+      measurable (5 rounds, fighting: server scripts +0.3 +-1.1): the per-step Lua of the npc update is now below the
+      noise; switching parts off measures mostly what NPCs stop doing (fighting, standing), not their code.
+    - One npc ground raycast (rejects as in hoverUpdate, 2 m, radius 0.1): ~6 us (100 extra per tick: server scripts
+      +0.55 +-0.42, goreai_main +0.60 +-0.27). The npcs cast ~35-60 per frame: ~0.2-0.35 ms.
+    - The per-tick part (`tick_npcs`) with 10 standing npcs (thinking, gun, target switched off): server scripts
+      -1.0 +-0.46, goreai_main -0.51 +-0.18. After the shell-scan flag (8 npcs): -0.06 +-0.36 / -0.34 +-0.18.
+    - What is left is spread thinly over many small functions (validity checks, health / shield / stun, sway, voxel
+      recount, targeting) and the fighting itself (bullets, raycasts, physics of impacts); no single hot spot.
+  - Remaining allocators (kB/s, 9 alive, inclusive, with the probe's own overhead): robot movement ~2000 (feet / hover
+    ~800 each), thinking ~1000 without the friendly check, gun pointing ~950, hold gun ~370, run assist ~420.
+  - Test-setup pitfall: the MCP bridge's `savegame.mod.*` is its own save data; earlier "God Mode" / book switches set
+    that way never reached the mod (the profiling numbers stand; the player was simply not invulnerable). Use level
+    keys or `SetPlayerParam("godMode", true)`.
+
+
+## Script tail: callbacks of idle scripts (2026-11-29)
+
+* About 95 scripts run in a normal level (profiler "..." list); the top ten covered ~1.9 of ~5 ms of script time
+  (calm scene, no NPCs), so ~3 ms sat in the tail. Profiler A/Bs (live switches, 6-8 rounds x 3 s):
+  - A plain engine call is cheap: 20,000 `GetTime()` per frame +0.4 +-0.5 ms (noise), i.e. ~0.02 us each.
+    `GetString` of a registry key ~0.36 us (20,000 = +7.1 +-0.5 ms): fine in hundreds, not in tens of thousands.
+  - Entering a callback is not cheap: the 36 gun scripts each had server.tick, client.tick, client.draw and
+    client.render called every frame. Taking client.draw + client.render away from the ~35 idle guns (their bodies
+    already returned at once) saved 0.55 +-0.31 ms of client script time: several microseconds per callback entry
+    (~4-8 us; the machine was in a slow phase), against ~1 us for the work inside.
+  - The engine looks the callbacks up every frame, so a script can swap one out and back in at run time. Set to
+    nil, the engine logs a WARNING with the script's path on every call it would have made (thousands of lines a
+    second, 87,000 in a few minutes). Set to an engine function (`GetTime`) instead: no warning, and the cost is
+    gone. All idle guns this way (weapons/guns/gunnet.lua GunNet_Asleep) vs all awake: Script (client) -2.3 +-0.4
+    ms, CPU total -3.4 +-0.7 ms per frame (8 rounds; b lower in every round). `level.debug.gun_cb_awake` (client)
+    keeps the old behaviour for A/Bs.
+  - Making the idle guns' remaining Lua cheaper (render returning at once, cached keys) measured nothing (+0.00 +-
+    0.20 ms): the cost was the callback entries, not their bodies.
+  Re-measured 2026-11-29 in the 2-player MP test (host window, 6 rounds): Script (client) -1.0 +-0.24 ms, CPU total
+  -1.0 +-0.44 ms. With the client window open every reading roughly doubles (calm scene CPU total ~6 ms with one
+  player, ~14 ms with two): the client is a second game on the same PC. Likely the "slow phases" noted above (they
+  coincided with an open client window; not checked further). Compare A and B within one session only.
+* Rule for new scripts: define only the callbacks a script needs; a callback that is idle most of the time should
+  swap itself for `GetTime` and be swapped back by whatever gives it work (a ServerCall / ClientCall handler, a
+  queue function, another callback of the same script). One that only watches for a rare change has to stay.
+* Done the same way: melee scripts' client.postUpdate (sends queued swings / hits; asleep while the queue is empty),
+  PlayerID's client.tick (only acts for a banned player). No longer callbacks (they did nothing): ToolManager
+  server.tick, Die.lua server.tick, PlayerID client.draw.
+* Smaller cuts: inventory SaveInventory built ~500 strings per frame for its change check (now none; the calls per
+  frame stayed ~133, from the inventory call profile); AdvancedHealthScript drew up to five full-screen pictures
+  every frame at alpha <= 0 (now only while visible). Not measured one by one (below the noise).
+* Day / night (2026-11-29, `world/daynight/script/env.lua` LerpENVs, server, every tick): both phase templates were
+  deep-copied per tick (~100 new tables), the night-vision state read once per property (~35 times), and with night
+  vision off colour balance / saturation reset once per property. Now reused tables; the night-vision part left the
+  server altogether (MP fix, docs/CHANGES.md "Night vision per player"). A mock check of the copy-free blend against
+  the old code (before the night-vision move) gave the identical SetEnvironmentProperty sequence.
+  `level.IsSandstorm` (synced) written on change instead of every tick.
+* AdvancedHealthScript (2026-11-29): debug call profile `level.debug.healthprofile` (client; lib/CallProfiler.lua, drawn
+  on screen like the inventory's): 573 engine calls per frame, idle. The limb name of each local hitbox (its
+  "localhitbox" tag) was read 19 places, ~78 times per frame (six reads per hitbox in SetHitboxes): now read once per
+  handle (HitboxLimb). 445 calls per frame after. The rest is the HUD (~200 Ui* calls), the hitbox placement and the
+  per-limb state tags the inventory and guns read (kept). Time not measured (machine in a slow phase).
+* Before / after, calm scene, 10 s readings in two separate sessions (indicative; the A/Bs above were taken while the
+  machine ran 2-3x slower overall): CPU total 6.7 -> 6.2 ms, Script (client) 3.23 -> 2.71, Script (server) 1.74 ->
+  1.54, daynight_main 0.27 -> 0.18, inventory 0.38 -> 0.33, AdvancedHealthScript 0.42 -> 0.43.
+* Not changed: the remaining small scripts' ticks watch for something each frame (generation, doors, mines, radios,
+  lean keys, pause-menu buttons) and need their callback; ~80 entries left outside the guns.
+
 ## Network traffic (2026-11-26)
 
 * Server-side effects reach every client call by call (teardown-modding skill, measured on 2.2.0); every change of

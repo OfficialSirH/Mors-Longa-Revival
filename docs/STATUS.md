@@ -18,6 +18,14 @@ Marks: **[verified in-game]**, **[official source]**, **[unverified]**.
   stop sits in an unused `layer="horde"` of main.xml). The v2 conversion exists (`convert_horde.py`, test_horde.lua:
   WaveHandler → `shared.horde`, per-player HordePlaceTool) but is not exposed.
 * Custom difficulty (also an unused menu layer, code commented out).
+* **Animated NPCs** (dev prototype, user decision 2026-11-28 "temporarily shelve"; `dev/anim_npc/`, debug buttons
+  "10 animated NPCs ahead (dev)" / "delete animated NPCs (dev)"): NPCs animated by the game's player animation library
+  (server: invisible breakable hit copy; each game: its own visible copy), scripted limb loss + bleed-out (pistol with
+  one arm, prone with a leg lost), gore-ragdoll corpse, bullet holes copied to every game. Measured: 10 of them kept the
+  active bodies at the scene baseline (10 gore military NPCs: 157). Why shelved: the gore NPCs' fun comes from being
+  physical ragdolls (break anywhere, limbs come off where hit); faked here piece by piece, gaps show (a shot-away thigh
+  left the shin hanging). Option kept in mind: animated until first hit, then swapped for a gore NPC. Next instead:
+  gore NPC performance, then their animation look.
 * ~~AS350 rockets on RMB~~ DONE 2026-11-17 (user request): the lean-out was the mod's own drive-by
   (`vehicles/ShootFromCar.lua`, key "Drive By Shooting", default "grab" = RMB). Vehicles tagged `nodriveby_driver`
   (all six AS350 prefabs) skip it for the driver / pilot; passengers still lean out. Verified in local MP (host as
@@ -443,11 +451,15 @@ Known gaps:
 * AS350 windows stop bullets (user, 2026-11-13): the cabin glass is palette index 81 (MagicaVoxel glass look); by the
   engine's palette-index materials that is likely not glass. Same .vox as the original; not verified which material
   the engine reports. Not changed (would alter the original).
-* Screens in MP (user, 2026-11-09; later, nice to have): `<screen>` scripts must be v1 ([ENGINE](ENGINE.md) "v2 engine rules") and the engine disables v1
-  scripts in multiplayer, so all screens are dead in MP: Cadillac speedometer (`dash.lua`), tutorial TV (`tutMedTV.lua`),
-  helicopter instruments (`vehicles/aircraft/AS350/screens/*`, `vehicles/aircraft/Boeing_CH47-C/screens/*`), `terrain/eastereggs/binge.lua`.
-  To find: a v2 form for screen scripts (other callback names? a plain `draw` under `#version 2`?) or drawing them
-  from a normal client script (UiGetScreen is screen-only).
+* Screens in MP: RESOLVED 2026-11-28. The old note ("the engine disables v1 screen scripts in MP, all screens dead")
+  was never measured and is wrong: v1 `<screen>` scripts run in MP, once on the host, and every player sees the
+  picture (teardown-modding skill, measured 2026-11-22). Checked here in the two-window test (2026-11-28, temporary
+  registry readout in dash.lua): the Cadillac speedometer script ran and lit while the joined player drove with the
+  host on foot, and went dark when they got out. It had only lit for the host (`GetPlayerVehicle()` = the host's
+  vehicle); fixed to any player ([CHANGES](CHANGES.md)). Not seen by eye on the client yet (the test camera could not
+  get a view of the dash or the AS350 panel): the user can glance at them in the next MP session. The other screens
+  (tutorial TV `tutMedTV.lua`, AS350 / CH-47 instruments, `binge.lua`, `BlankScreen.lua`) read no player state, so
+  they need no change.
 * T-72 (user, 2026-11-09; to look at later, cause not investigated): heavy frame drops while it is driven (reported
   while its scripts were still v1). Candidates, none verified: Immersive_Tank.lua / MountedGun.lua (now v2), the many
   small body parts (wheels, ERA bricks, cage armour), track physics. Compare with the other tanks and with 9dde6dd.

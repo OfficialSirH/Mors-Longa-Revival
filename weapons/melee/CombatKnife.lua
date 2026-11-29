@@ -6,12 +6,12 @@ DL_LABEL = "CombatKnife"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-CombatKnife", "CombatKnife", "MOD/assets/vox/Weapons/Melee/CombatKnife.vox", 3)
+	RegisterTool("melee-combatknife", "CombatKnife", "MOD/assets/vox/Weapons/Melee/CombatKnife.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-CombatKnife"
+	Tool_Id = "melee-combatknife"
 
 	-- (v2) RegisterTool moved to server.init()
 	thrown = false
@@ -144,7 +144,7 @@ end]]
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-CombatKnife" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-combatknife" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

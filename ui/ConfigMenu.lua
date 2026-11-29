@@ -61,22 +61,38 @@ function server.perfTest(p, kind)
         DebugPrint("perftest scan: " .. #FindShapes(nil, true) .. " shapes")
         return
     end
-    if kind == "npcs10" then
+    if kind == "animclear" then
+        -- (2026-11-28) DEV animated NPCs: remove them all (dev/anim_npc/animnpc_main.lua)
+        SetBool("level.animnpc.clear", true)
+        return
+    end
+    if kind == "npcs10" or kind == "mil10" or kind == "anim10" then
         -- (2026-11-15, NPC performance) 10 normal hostile NPCs 25-35 m ahead, through the real spawner: markers like
         -- a road segment's (world/generation/RandomEnemy.lua turns them into NPCs, one per frame). FPS with the
         -- Gore NPCs switches (Thinking / Run and Navigate / Script enabled / Delete All NPCs) shows what costs.
+        -- (2026-11-28) "mil10": the same with military gore NPCs; "anim10": 10 DEV animated NPCs in the same places
+        -- (dev/anim_npc/animnpc_main.lua, not in the release: the button does nothing there)
         local t = GetPlayerTransform(p)
         local fwd = TransformToParentVec(t, Vec(0, 0, -1))
         fwd = VecNormalize(Vec(fwd[1], 0, fwd[3]))
         local side = Vec(-fwd[3], 0, fwd[1])
+        if kind == "anim10" and not GetBool("level.animnpc.manager") then
+            if not HasFile("MOD/dev/anim_npc/animnpc_main.lua") then return end
+            Spawn('<script file="MOD/dev/anim_npc/animnpc_main.lua"/>', Transform(), true)
+        end
+        local face = Transform(Vec(), QuatLookAt(Vec(), VecScale(fwd, -1)))
         for i = 0, 9 do
             local guess = VecAdd(VecAdd(t.pos, VecScale(fwd, 25 + (i % 2) * 10)), VecScale(side, (math.floor(i / 2) - 2) * 4))
             local from = VecAdd(guess, Vec(0, 30, 0))
             local hit, dist = QueryRaycast(from, Vec(0, -1, 0), 80)
             local ground = hit and VecAdd(from, Vec(0, -dist + 0.2, 0)) or guess
-            Spawn('<location tags="RandomRagdoll Type=civ chance=100 outside"/>', Transform(ground), true)
+            if kind == "anim10" then
+                Spawn('<location tags="animnpc_spawn"/>', Transform(ground, face.rot), true)
+            else
+                Spawn('<location tags="RandomRagdoll Type=' .. (kind == "mil10" and "mil" or "civ") .. ' chance=100 outside"/>', Transform(ground), true)
+            end
         end
-        DebugPrint("perftest: 10 NPC markers placed (RandomEnemy spawns them one per frame)")
+        DebugPrint("perftest: 10 " .. kind .. " NPC markers placed")
         return
     end
     if kind == "pieces" then

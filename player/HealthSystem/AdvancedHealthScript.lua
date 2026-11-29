@@ -13,6 +13,8 @@ GCP_LABEL = "health"
 #include "../../lib/Settings.lua"
 #include "../../lib/Automatic.lua"
 #include "../../npcs/Blood/Blood.lua"
+#include "../../lib/EngineApiNames.lua"
+#include "../../lib/CallProfiler.lua"
 ]]
 
 
@@ -20,6 +22,20 @@ GCP_LABEL = "health"
 -- 	float_addStun = "level.advhealth.addShock"
 -- }
 
+
+-- (2026-11-29, performance) a local hitbox's limb name ("HEAD", "TORSO", ...): its "localhitbox" tag, from the prefab,
+-- never changes, but was read up to ~60 times per frame (six reads per hitbox in SetHitboxes alone). Read once per
+-- handle (new hitboxes get new handles).
+HitboxLimbCache = {}
+function HitboxLimb(h)
+	if h == nil then return GetTagValue(h, "localhitbox") end   -- as before for a missing handle
+	local n = HitboxLimbCache[h]
+	if n == nil then
+		n = GetTagValue(h, "localhitbox")
+		HitboxLimbCache[h] = n
+	end
+	return n
+end
 
 function client.init()
 
@@ -306,6 +322,10 @@ end
 
 
 function client.tick(dt)
+	-- (2026-11-29, DEBUG) level.debug.healthprofile: engine calls of this script per frame, attributed to its functions
+	-- (lib/CallProfiler.lua), drawn on screen. Off = nothing wrapped.
+	local hp = GetBool("level.debug.healthprofile")
+	HealthProfileReport = CallProfile_Tick(hp, function() return true end, nil) or (hp and HealthProfileReport or nil)
 
 	-- (v2) "health.status.dead" is a one-tick pulse read by the inventory (drops items on death). v1 relied on
 	-- Die.lua clearing it; that script now runs on the server, so the health script clears its own flag here.
@@ -314,7 +334,7 @@ function client.tick(dt)
 
 	-- (v2) damage the server forwarded from this player's hit triggers
 	for _, Hitbox in ipairs(Hitboxes) do
-		local key = "health.incoming." .. GetTagValue(Hitbox, "localhitbox")
+		local key = "health.incoming." .. HitboxLimb(Hitbox)
 		local incoming = GetFloat(key)
 		if incoming ~= 0 then
 			SetFloat(key, 0)
@@ -433,7 +453,7 @@ function client.tick(dt)
 		if dead then
 			for i = 1, #Hitboxes do
 				Hitbox = Hitboxes[i]
-				CurrentBodypart = GetTagValue(Hitbox, "localhitbox")
+				CurrentBodypart = HitboxLimb(Hitbox)
 				Health[CurrentBodypart]["CurrentHealth"] = Health[CurrentBodypart]["MaxHP"] -- this reheals the player and removes all effects after they die
 				RemoveTag(Hitbox, "Fracture")
 				RemoveTag(Hitbox, "Bleed")
@@ -492,7 +512,7 @@ function client.tick(dt)
 		if dead then
 			for i = 1, #Hitboxes do
 				Hitbox = Hitboxes[i]
-				CurrentBodypart = GetTagValue(Hitbox, "localhitbox")
+				CurrentBodypart = HitboxLimb(Hitbox)
 				Health[CurrentBodypart]["CurrentHealth"] = Health[CurrentBodypart]["MaxHP"] -- this reheals the player and removes all effects after they die
 				RemoveTag(Hitbox, "Fracture")
 				RemoveTag(Hitbox, "Bleed")
@@ -592,7 +612,7 @@ function client.tick(dt)
 
 		-- DebugWatch(CurrentBodypart, Health[CurrentBodypart]["CurrentHealth"])
 
-		if GetTagValue(Hitbox, "localhitbox") == "HEAD" then
+		if HitboxLimb(Hitbox) == "HEAD" then
 			RemoveTag(Hitbox, "Bleed")
 			SetTag(Hitbox, "S", 0)
 		end
@@ -616,7 +636,7 @@ function client.tick(dt)
 		-- down each frame, but read here first) gave nil and the damage line errored ("arithmetic on global 'Pen'");
 		-- 0 is the script's own default
 		Pen = tonumber(GetTagValue(Hitbox, "S")) or 0
-		CurrentBodypart = GetTagValue(Hitbox, "localhitbox")
+		CurrentBodypart = HitboxLimb(Hitbox)
 		TotalHealth = TotalHealth + Health[CurrentBodypart]["CurrentHealth"]
 		CHP = tonumber(Health[CurrentBodypart]["CurrentHealth"]) -- health for bodypart
 		CAL = tonumber(Health[CurrentBodypart]["Armor"]) or 0 -- armor level for bodypart
@@ -847,7 +867,7 @@ function client.tick(dt)
 						Hitbox2 = Hitboxes[z]
 						if not HasTag(Hitbox2, "BlackOut") then
 							DDMG = QueriedDamage / (#Hitboxes - #BlackOuts)
-							CurrentBodypart2 = GetTagValue(Hitbox2, "localhitbox")
+							CurrentBodypart2 = HitboxLimb(Hitbox2)
 							CHP2 = tonumber(Health[CurrentBodypart2]["CurrentHealth"])
 							if not Godmode then
 								Health[CurrentBodypart2]["CurrentHealth"] = CHP2 - DDMG / (1 + CAL / 3)
@@ -946,7 +966,7 @@ end
 
 function reset_hitboxes(dt)
 	for _, Hitbox in ipairs(Hitboxes) do
-		CurrentBodypart = GetTagValue(Hitbox, "localhitbox")
+		CurrentBodypart = HitboxLimb(Hitbox)
 		Health[CurrentBodypart]["CurrentHealth"] = Health[CurrentBodypart]["MaxHP"] -- this reheals the player and removes all effects after they die
 		RemoveTag(Hitbox, "Fracture")
 		RemoveTag(Hitbox, "Bleed")
@@ -960,7 +980,7 @@ function SetHitboxes(dt)
 	minused = 2.3
 	rad = 0.01
 
-	if GetTagValue(Hitbox, "localhitbox") == "HEAD" then
+	if HitboxLimb(Hitbox) == "HEAD" then
 		hbox = GetTriggerTransform(Hitbox)
 		B = TransformToParentTransform(PCT, Transform(Vec(0, 2.2 - minused, 0)))
 		if GetPlayerVehicle() ~= 0 then
@@ -972,7 +992,7 @@ function SetHitboxes(dt)
 		--VisualizePoint(B.pos, 0.3, 1,1,1)
 	end
 
-	if GetTagValue(Hitbox, "localhitbox") == "TORSO" then
+	if HitboxLimb(Hitbox) == "TORSO" then
 		hbox = GetTriggerTransform(Hitbox)
 		B = TransformToParentTransform(PCT, Transform(Vec(0, 1.8 - minused, 0)))
 		if GetPlayerVehicle() ~= 0 then
@@ -984,7 +1004,7 @@ function SetHitboxes(dt)
 		--VisualizePoint(B.pos, 0.6, 0.5,0.5,0.5)
 	end
 
-	if GetTagValue(Hitbox, "localhitbox") == "LARM" then
+	if HitboxLimb(Hitbox) == "LARM" then
 		hbox = GetTriggerTransform(Hitbox)
 		B = ternary(
 			GetPlayerVehicle() ~= 0, TransformToParentTransform(PCT, Transform(Vec(0, 1.6 - minused, 0))),
@@ -999,7 +1019,7 @@ function SetHitboxes(dt)
 		--VisualizePoint(B.pos, 0.8, 0,1,0)
 	end
 
-	if GetTagValue(Hitbox, "localhitbox") == "RARM" then
+	if HitboxLimb(Hitbox) == "RARM" then
 		hbox = GetTriggerTransform(Hitbox)
 		B = ternary(
 			GetPlayerVehicle() ~= 0, TransformToParentTransform(PCT, Transform(Vec(0, 1.6 - minused, 0))),
@@ -1014,7 +1034,7 @@ function SetHitboxes(dt)
 		--VisualizePoint(B.pos, 0.8, 1,0,0)
 	end
 
-	if GetTagValue(Hitbox, "localhitbox") == "LLEG" then
+	if HitboxLimb(Hitbox) == "LLEG" then
 		hbox = GetTriggerTransform(Hitbox)
 		B = ternary(
 			GetPlayerVehicle() ~= 0, TransformToParentTransform(PCT, Transform(Vec(0, 1.6 - minused, 0))),
@@ -1028,7 +1048,7 @@ function SetHitboxes(dt)
 		--SpawnParticle(hbox.pos,Vec(0,0,0),1)
 		--VisualizePoint(B.pos, 0.8, 0,1,0)
 	end
-	if GetTagValue(Hitbox, "localhitbox") == "RLEG" then
+	if HitboxLimb(Hitbox) == "RLEG" then
 		hbox = GetTriggerTransform(Hitbox)
 		B = ternary(
 			GetPlayerVehicle() ~= 0, TransformToParentTransform(PCT, Transform(Vec(0, 1.6 - minused, 0))),
@@ -1066,7 +1086,7 @@ function UpdateHealthState(dt)
 	local Injured = false
 	for i, hitBox in pairs(Hitboxes) do
 
-		local CurrentBodypart = GetTagValue(hitBox, "localhitbox")
+		local CurrentBodypart = HitboxLimb(hitBox)
 
 		local Bleed = HasTag(hitBox, "Bleed")
 		local LastBleed = LastBodyState[CurrentBodypart]["Bleed"]
@@ -1382,10 +1402,11 @@ end
 
 
 function client.draw(dt)
+	if HealthProfileReport then CallProfile_DrawReport(HealthProfileReport, 700, 120, "AdvancedHealthScript.lua (client)") end -- (2026-11-29, DEBUG)
 	-- (2026-11-15, DEBUG) healing readout, health side: this script's limb triggers and the last heal it received
 	if GetBool("savegame.mod.debug.healprobe") then
 		local hs = {}
-		for k = 1, #Hitboxes do hs[k] = GetTagValue(Hitboxes[k], "localhitbox") .. "=" .. tostring(Hitboxes[k]) end
+		for k = 1, #Hitboxes do hs[k] = HitboxLimb(Hitboxes[k]) .. "=" .. tostring(Hitboxes[k]) end
 		local h = HealProbeLast
 		local inLevel = #FindTriggers("localhitbox", true)
 		UiPush()
@@ -1412,18 +1433,26 @@ function client.draw(dt)
 	-- Draw_PlayerDamageWarnings()
 	Draw_PlayerDamageOverlay()
 
+	-- (2026-11-29, performance) each full-screen picture is drawn only while its alpha is above 0 (v1 drew all of them
+	-- every frame, invisible at alpha <= 0: script time here and full-screen fill on the GPU). Same picture.
 	UiPush()
-		UiColor(1, 1, 1, Injected)
-		UiImageBox("MOD/player/HealthSystem/UI/Confusion.png", UiWidth(), UiHeight(), 10, 10)
+		if Injected > 0 then
+			UiColor(1, 1, 1, Injected)
+			UiImageBox("MOD/player/HealthSystem/UI/Confusion.png", UiWidth(), UiHeight(), 10, 10)
+		end
 		Injected = Injected - 0.05
 		--DebugPrint(dead)
 		--DebugPrint(TotalHealth)
 		if not Numbing then
-			UiColor(1, 1, 1, Shock)
-			UiImageBox("MOD/player/HealthSystem/UI/Shock.png", UiWidth(), UiHeight(), 10, 10)
-			UiImageBox("MOD/player/HealthSystem/UI/Critical.png", UiWidth(), UiHeight(), 10, 10) -- Draws all the onscreen effects
-			UiColor(1, 1, 1, clamp(Confusion, 0, 1)* 0.75)
-			UiImageBox("MOD/player/HealthSystem/UI/Confusion.png", UiWidth(), UiHeight(), 10, 10)
+			if Shock > 0 then
+				UiColor(1, 1, 1, Shock)
+				UiImageBox("MOD/player/HealthSystem/UI/Shock.png", UiWidth(), UiHeight(), 10, 10)
+				UiImageBox("MOD/player/HealthSystem/UI/Critical.png", UiWidth(), UiHeight(), 10, 10) -- Draws all the onscreen effects
+			end
+			if Confusion > 0 then
+				UiColor(1, 1, 1, clamp(Confusion, 0, 1)* 0.75)
+				UiImageBox("MOD/player/HealthSystem/UI/Confusion.png", UiWidth(), UiHeight(), 10, 10)
+			end
 			if TotalHealth < 150 and not dead then
 				PlayLoop(Sounds.critical)
 				UiColor(1, 1, 1, 0.6)
@@ -1502,7 +1531,7 @@ end
 function drawAPH(dt)
 	for i = 1, #Hitboxes do
 		Hitbox = Hitboxes[i]
-		CurrentBodypart = GetTagValue(Hitbox, "localhitbox")
+		CurrentBodypart = HitboxLimb(Hitbox)
 		ColorValue = Health[CurrentBodypart]["CurrentHealth"] / Health[CurrentBodypart]["MaxHP"]
 		UiColor(1, ColorValue, 0, 1)
 		if ColorValue == 0 then
@@ -1760,7 +1789,7 @@ function process_hit_voice()
 
 	-- Why must more jank come from jank </3
 	for _, Hitbox in ipairs(Hitboxes) do
-		local currentBodypart = GetTagValue(Hitbox, "localhitbox")
+		local currentBodypart = HitboxLimb(Hitbox)
 		local currentHealth = tonumber(Health[currentBodypart]["CurrentHealth"])
 		if currentHealth == 0 then
 			return
@@ -1770,7 +1799,7 @@ function process_hit_voice()
 	-- Check for damaged limbs.
 	for _, Hitbox in ipairs(Hitboxes) do
 
-		local currentBodypart = GetTagValue(Hitbox, "localhitbox")
+		local currentBodypart = HitboxLimb(Hitbox)
 		local currentHealth = tonumber(Health[currentBodypart]["CurrentHealth"])
 
 		-- DebugWatch(currentBodypart, currentHealth)
@@ -1791,7 +1820,7 @@ function process_hit_voice()
 	-- Update limb data for next tick.
 	for _, Hitbox in ipairs(Hitboxes) do
 
-		local currentBodypart = GetTagValue(Hitbox, "localhitbox")
+		local currentBodypart = HitboxLimb(Hitbox)
 		local currentHealth = tonumber(Health[currentBodypart]["CurrentHealth"])
 		HealthPreviousTick[currentBodypart] = currentHealth
 

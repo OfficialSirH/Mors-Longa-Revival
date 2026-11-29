@@ -108,7 +108,7 @@ function npc_robot_update(npc, dt)
 	UPRIGHT_MAX 		= 1 * npc.proficiency	-- Max spring force
 	UPRIGHT_BASE 		= 1 * npc.proficiency	-- Fraction of max spring force to always apply (less springy)
 
-	npc.robot.transform = GetBodyTransform(npc.Torso)
+	npc.robot.transform = NpcBodyTr(npc.Torso) -- (2026-11-29) read once per run (goreai_stepreplay.lua)
 	-- (2026-11-15, performance, user OK) the ground raycasts of hoverUpdate / feetUpdate run every 2nd physics update
 	-- per npc; between them the hover distance follows the torso's movement and the foot candidates are kept. The
 	-- forces / constraints still run every update.
@@ -136,11 +136,22 @@ function npc_robot_update(npc, dt)
 end
 
 
+-- (2026-11-29, performance) the torso's axes written out from its rotation into the same three tables every run (was
+-- 3 Vec + 3 TransformToParentVec = 6 new tables per npc per run). Same values: a body's rotation is a unit
+-- quaternion, for which this is the engine's rotation (checked in game). The tables are reused: a reader that keeps
+-- one sees the next run's axes (the recorded holds are re-recorded on that run anyway).
+local function setAxis(t, x, y, z)
+	t[1], t[2], t[3] = x, y, z
+	return t
+end
 function robotSetAxes(npc)
-	npc.robot.transform = GetBodyTransform(npc.robot.body)
-	npc.robot.axes[1] = TransformToParentVec(npc.robot.transform, Vec(1, 0, 0))
-	npc.robot.axes[2] = TransformToParentVec(npc.robot.transform, Vec(0, 1, 0))
-	npc.robot.axes[3] = TransformToParentVec(npc.robot.transform, Vec(0, 0, 1))
+	npc.robot.transform = NpcBodyTr(npc.robot.body)
+	local q = npc.robot.transform.rot
+	local x, y, z, w = q[1], q[2], q[3], q[4]
+	local axes = npc.robot.axes
+	axes[1] = setAxis(axes[1] or {}, 1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y))
+	axes[2] = setAxis(axes[2] or {}, 2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x))
+	axes[3] = setAxis(axes[3] or {}, 2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y))
 end
 
 
@@ -163,8 +174,17 @@ function robotInit(npc)
 end
 
 
+-- (2026-11-29, performance) normalized in place (robotSetDirAngle already writes robot.dir in place); a zero vector
+-- gives (0, 0, 1) like VecNormalize
+local function normalizeInto(t, x, y, z)
+	local l = math.sqrt(x * x + y * y + z * z)
+	if l == 0 then t[1], t[2], t[3] = 0, 0, 1 else t[1], t[2], t[3] = x / l, y / l, z / l end
+	return t
+end
 function robotTurnTowards(npc, pos)
-	npc.robot.dir = VecNormalize(VecSub(pos, npc.robot.transform.pos))
+	local x1, y1, z1 = TdsuVec3(pos)
+	local p = npc.robot.transform.pos
+	npc.robot.dir = normalizeInto(npc.robot.dir, x1 - p[1], y1 - p[2], z1 - p[3])
 end
 
 
@@ -198,7 +218,13 @@ function robotUpdate(npc, dt)
 		npc.robot.mass = npc_get_mass(npc)*2 --= Keeps relative velocity constraint consistent.
 	end
 
-	npc.robot.bodyCenter = TransformToParentPoint(npc.robot.transform, GetBodyCenterOfMass(npc.robot.body))
+	-- (2026-11-29) written in place from the axes (was a new table per run)
+	local com, p, A1, A2, A3 = GetBodyCenterOfMass(npc.robot.body), npc.robot.transform.pos, npc.robot.axes[1],
+		npc.robot.axes[2], npc.robot.axes[3]
+	local bc = npc.robot.bodyCenter
+	bc[1] = p[1] + A1[1] * com[1] + A2[1] * com[2] + A3[1] * com[3]
+	bc[2] = p[2] + A1[2] * com[1] + A2[2] * com[2] + A3[2] * com[3]
+	bc[3] = p[3] + A1[3] * com[1] + A2[3] * com[2] + A3[3] * com[3]
 
 	--Handle break all
 	npc.robot.breakAllTimer = math.max(0.0, npc.robot.breakAllTimer - dt)
@@ -272,12 +298,13 @@ function hoverInit(npc)
 end
 
 
+ROBOT_UP = Vec(0, 1, 0) -- (2026-11-29) read-only constant (engine calls do not modify their arguments)
 function hoverFloat(npc)
 	if npc.hover.contact > 0 then
 		local d = clamp(npc.hover.distTarget - npc.hover.currentDist, -0.2, 0.2)
 		local v = d * 10
 		local f = npc.hover.contact * math.max(0, d*npc.robot.mass*10.0) + npc.robot.mass*0.2
-		ConstrainVelocity(npc.robot.body, npc.hover.hitBody, npc.robot.bodyCenter, Vec(0,1,0), v, 0 , f)
+		ConstrainVelocity(npc.robot.body, npc.hover.hitBody, npc.robot.bodyCenter, ROBOT_UP, v, 0 , f) -- (2026-11-29) constant
 	end
 end
 
@@ -342,11 +369,23 @@ function hoverMove(npc, override_speed, direction, forceMult)
 		sign = 1
 	end
 
-	local fwd = VecScale(npc.robot.axes[axis], sign)
-	fwd[2] = 0
-
-	fwd = VecNormalize(fwd)
-	local currSpeed = VecDot(fwd, GetBodyVelocityAtPos(npc.robot.body, npc.robot.bodyCenter))
+	-- (2026-11-29, performance) the flattened axis normalized into a per-npc table, one per direction (was 2 new tables
+	-- per call; a zero vector gives (0, 0, 1) like VecNormalize). It is passed to ConstrainVelocity below and kept by
+	-- the step replay until the next run; a run calls hoverMove at most once per direction (walking, strafing).
+	-- Outside a recorded run (the controller calls it from tick) a new table, so a recorded hold is never changed.
+	local a = npc.robot.axes[axis]
+	local fwd
+	if StepReplayList then
+		npc.hover.fwdT = npc.hover.fwdT or {}
+		local key = direction or "fwd"
+		fwd = npc.hover.fwdT[key] or {}
+		npc.hover.fwdT[key] = fwd
+	else
+		fwd = {}
+	end
+	fwd = normalizeInto(fwd, a[1] * sign, 0, a[3] * sign)
+	local bv = GetBodyVelocityAtPos(npc.robot.body, npc.robot.bodyCenter)
+	local currSpeed = fwd[1] * bv[1] + fwd[2] * bv[2] + fwd[3] * bv[3]
 	local speed = currSpeed + clamp(desiredSpeed - currSpeed, -0.05*npc.robot.speedScale, 0.05*npc.robot.speedScale)
 	local f = npc.robot.mass*0.2 * npc.hover.contact * forceMult
 
@@ -362,12 +401,14 @@ BALANCE_RADIUS = 0.5
 HOVER_SAMPLES = { Vec(0,0,0) }
 function hoverUpdate(npc, dt)
 
-	local dir = VecScale(npc.robot.axes[2], -1)
+	-- (2026-11-29, performance) same logic without temporary tables (was ~8 new tables per npc per run): the ray
+	-- direction / origin in per-npc tables, the normals summed as numbers, the last ray kept in one reused table.
+	local A1, A2, A3 = npc.robot.axes[1], npc.robot.axes[2], npc.robot.axes[3]
 
 	--Shoot rays from four locations downwards
 	local hit = false
 	local dist = 0
-	local normal = Vec(0,0,0)
+	local nx, ny, nz = 0, 0, 0
 	local shape = 0
 	local samples = HOVER_SAMPLES -- (2026-11-17) constant, was rebuilt every update (only read below)
 	-- samples[#samples+1] = Vec(-BALANCE_RADIUS,0,0)
@@ -377,24 +418,34 @@ function hoverUpdate(npc, dt)
 	local castRadius = 0.1
 	local maxDist = npc.hover.distTarget + npc.hover.distPadding
 	local L = npc.hover.lastRay
+	local P = npc.robot.transform.pos
 	if npc.robot.raySkip and L and (L.shape == 0 or IsHandleValid(L.shape)) then
 		-- (2026-11-15) no raycast this update: the last measurement, moved with the torso along its up axis since
 		-- (the ground is assumed unchanged for one physics step)
-		hit, shape, normal = L.hit, L.shape, VecCopy(L.normal)
-		dist = (L.dist + VecDot(VecSub(npc.robot.transform.pos, L.pos), npc.robot.axes[2])) * #samples
+		hit, shape = L.hit, L.shape
+		nx, ny, nz = L.normal[1], L.normal[2], L.normal[3]
+		dist = (L.dist + (P[1] - L.pos[1]) * A2[1] + (P[2] - L.pos[2]) * A2[2] + (P[3] - L.pos[3]) * A2[3]) * #samples
 	else
+	local dir = npc.hover.rayDir or {}
+	npc.hover.rayDir = dir
+	dir[1], dir[2], dir[3] = -A2[1], -A2[2], -A2[3]
+	local origin = npc.hover.rayOrigin or {}
+	npc.hover.rayOrigin = origin
 	for i=1, #samples do
 		QueryRequire("physical large")
 		RejectAllBodies(npc.robot.allBodies)
 		RejectAllBodies(NPC_Bodies)
-		local origin = TransformToParentPoint(npc.robot.transform, samples[i])
+		local sp = samples[i]
+		origin[1] = P[1] + A1[1] * sp[1] + A2[1] * sp[2] + A3[1] * sp[3]
+		origin[2] = P[2] + A1[2] * sp[1] + A2[2] * sp[2] + A3[2] * sp[3]
+		origin[3] = P[3] + A1[3] * sp[1] + A2[3] * sp[2] + A3[3] * sp[3]
 		local rhit, rdist, rnormal, rshape = QueryRaycast(origin, dir, maxDist, castRadius)
 		if rhit then
 			hit = true
 			dist = dist + rdist + castRadius
 			if rdist == 0 then
 				--Raycast origin in geometry, normal unsafe. Assume upright
-				rnormal = Vec(0,1,0)
+				rnormal = ROBOT_UP
 			end
 			if shape == 0 then
 				shape = rshape
@@ -406,19 +457,24 @@ function hoverUpdate(npc, dt)
 					shape = rshape
 				end
 			end
-			normal = VecAdd(normal, rnormal)
+			nx, ny, nz = nx + rnormal[1], ny + rnormal[2], nz + rnormal[3]
 		else
 			dist = dist + maxDist
 		end
 	end
-	npc.hover.lastRay = { hit = hit, shape = shape, normal = VecCopy(normal), dist = dist / #samples,
-		pos = VecCopy(npc.robot.transform.pos) }
+	L = L or { normal = {}, pos = {} }
+	npc.hover.lastRay = L
+	L.hit, L.shape, L.dist = hit, shape, dist / #samples
+	L.normal[1], L.normal[2], L.normal[3] = nx, ny, nz
+	L.pos[1], L.pos[2], L.pos[3] = P[1], P[2], P[3]
 	end
 
 	--Use average of rays to determine contact and height
 	if hit then
 		dist = dist / #samples
-		normal = VecNormalize(normal)
+		-- the normal's y after normalizing (VecNormalize of a zero vector gives (0, 0, 1): y 0)
+		local nl = math.sqrt(nx * nx + ny * ny + nz * nz)
+		local normalY = nl > 0 and ny / nl or 0
 		npc.hover.hitBody = GetShapeBody(shape)
 		if IsBodyDynamic(npc.hover.hitBody) and GetBodyMass(npc.hover.hitBody) < 300 then
 			--Hack alert! Treat small bodies as static to avoid sliding and glitching around on debris
@@ -426,7 +482,7 @@ function hoverUpdate(npc, dt)
 		end
 		npc.hover.currentDist = dist
 		npc.hover.contact = clamp(1.0 - (dist - npc.hover.distTarget) / npc.hover.distPadding, 0.0, 1.0)
-		npc.hover.contact = npc.hover.contact * math.max(0, normal[2])
+		npc.hover.contact = npc.hover.contact * math.max(0, normalY)
 	else
 		npc.hover.hitBody = 0
 		npc.hover.currentDist = maxDist
@@ -570,8 +626,11 @@ function feetUpdate(npc, dt)
 	end
 
 
-	local vel 			= VecScale(GetBodyVelocity(npc.robot.body), FeetData.vel_mult)
-	local velLength 	= VecLength(vel) * FeetData.velLength_mult * clamp(npc.proficiency, 0.5, 1)
+	-- (2026-11-29, performance) the scaled velocity as numbers (was 2 new tables); same values
+	local bv			= GetBodyVelocity(npc.robot.body)
+	local vm			= FeetData.vel_mult
+	local vx, vy, vz	= bv[1] * vm, bv[2] * vm, bv[3] * vm
+	local velLength 	= math.sqrt(vx * vx + vy * vy + vz * vz) * FeetData.velLength_mult * clamp(npc.proficiency, 0.5, 1)
 	local stepLength 	= clamp(velLength*1.5, FeetData.stepLengthMin * ang, FeetData.stepLengthMax * ang)
 	local stepTime 		= math.min(stepLength / velLength * FeetData.stepTimeMult, FeetData.stepTimeMax * ang)
 	local stepHeight	= stepLength * FeetData.stepHeightMult * clamp(npc.proficiency, 0.5, 1)
@@ -594,17 +653,33 @@ function feetUpdate(npc, dt)
 
 		if not inStep and not (npc.robot.raySkip and foot.candidateTransform) then -- (2026-11-15) every 2nd update
 			--Find candidate footstep
-			local tPredict = TransformCopy(npc.robot.transform)
-			tPredict.pos = VecAdd(tPredict.pos, VecScale(VecLerp(VecScale(npc.robot.dir, npc.robot.speed), vel, 0.5), stepTime*1.5))
-			local rayOrigin = TransformToParentPoint(tPredict, foot.rayOrigin)
-			local rayDir = TransformToParentVec(tPredict, foot.rayDir)
+			-- (2026-11-29, performance) the predicted torso point and the foot ray written out into per-foot tables
+			-- (was ~11 new tables per foot): position + lerp(dir * speed, vel, 0.5) * stepTime * 1.5, the ray's origin
+			-- / direction rotated by the torso's axes (the prediction keeps the torso's rotation). Same values.
+			local T, A1, A2, A3 = npc.robot.transform, npc.robot.axes[1], npc.robot.axes[2], npc.robot.axes[3]
+			local d, sp, k = npc.robot.dir, npc.robot.speed, stepTime * 1.5
+			local px = T.pos[1] + (d[1] * sp + (vx - d[1] * sp) * 0.5) * k
+			local py = T.pos[2] + (d[2] * sp + (vy - d[2] * sp) * 0.5) * k
+			local pz = T.pos[3] + (d[3] * sp + (vz - d[3] * sp) * 0.5) * k
+			local ro, rd = foot.rayOrigin, foot.rayDir
+			local rayOrigin = foot.rayO or {}
+			foot.rayO = rayOrigin
+			rayOrigin[1] = px + A1[1] * ro[1] + A2[1] * ro[2] + A3[1] * ro[3]
+			rayOrigin[2] = py + A1[2] * ro[1] + A2[2] * ro[2] + A3[2] * ro[3]
+			rayOrigin[3] = pz + A1[3] * ro[1] + A2[3] * ro[2] + A3[3] * ro[3]
+			local rayDir = foot.rayD or {}
+			foot.rayD = rayDir
+			rayDir[1] = A1[1] * rd[1] + A2[1] * rd[2] + A3[1] * rd[3]
+			rayDir[2] = A1[2] * rd[1] + A2[2] * rd[2] + A3[2] * rd[3]
+			rayDir[3] = A1[3] * rd[1] + A2[3] * rd[2] + A3[3] * rd[3]
 			QueryRequire("physical large")
 			RejectAllBodies(npc.robot.allBodies)
 			RejectAllBodies(NPC_Bodies)
 			local hit, dist, normal, shape = QueryRaycast(rayOrigin, rayDir, foot.rayDist)
 			local targetTransform = TransformToParentTransform(npc.robot.transform, foot.localRestTransform)
 			if hit then
-				targetTransform.pos = VecAdd(rayOrigin, VecScale(rayDir, dist))
+				local tp = targetTransform.pos -- a new table of the line above: written in place
+				tp[1], tp[2], tp[3] = rayOrigin[1] + rayDir[1] * dist, rayOrigin[2] + rayDir[2] * dist, rayOrigin[3] + rayDir[3] * dist
 			end
 			foot.candidateTransform = targetTransform
 		end
@@ -619,12 +694,12 @@ function feetUpdate(npc, dt)
 				p[2] = p[2] + math.sin(math.pi * q)*stepHeight
 				local r = QuatSlerp(foot.lastTransform.rot, foot.targetTransform.rot, q)
 				foot.worldTransform = Transform(p, r)
-				foot.localTransform = TransformToLocalTransform(npc.robot.transform, foot.worldTransform)
+				-- (2026-11-29, performance) foot.localTransform is no longer computed here: nothing reads it
 				if foot.stepAge == foot.stepLifeTime then
 					PlaySound(stepSound, p, 0.5, false)
 				end
 			end
-			local footTr = GetBodyTransform(foot.body) -- (2026-11-17) read once for both holds
+			local footTr = NpcBodyTr(foot.body) -- (2026-11-17) read once for both holds; (2026-11-29) once per run
 			ConstrainPosition(foot.body, npc.robot.body, footTr.pos, foot.worldTransform.pos, 8, foot.linForce)
 			ConstrainOrientation(foot.body, npc.robot.body, footTr.rot, foot.worldTransform.rot, 16, foot.angForce)
 
@@ -640,7 +715,7 @@ function feetUpdate(npc, dt)
 		local bestDist = 0
 		for i=1, #npc.feet do
 			local foot = npc.feet[i]
-			local dist = VecLength(VecSub(foot.targetTransform.pos, foot.candidateTransform.pos))
+			local dist = VecDist(foot.targetTransform.pos, foot.candidateTransform.pos) -- (2026-11-29) no temporary
 			if dist > stepLength and dist > bestDist then
 				bestDist = dist
 				bestFoot = i
@@ -649,7 +724,7 @@ function feetUpdate(npc, dt)
 		--Initiate best footstep
 		if bestFoot ~= 0 then
 			local foot = npc.feet[bestFoot]
-			foot.lastTransform = TransformCopy(GetBodyTransform(foot.body))
+			foot.lastTransform = GetBodyTransform(foot.body) -- (2026-11-29) already a new table: no copy
 			foot.targetTransform = TransformCopy(foot.candidateTransform)
 			foot.stepAge = 0
 			foot.stepLifeTime = stepTime
@@ -667,8 +742,12 @@ function headInit(npc)
 	npc.head.joint = npc.headJoint
 end
 
+-- (2026-11-29, performance) in place, the head read once per run (was 4 new tables per call, up to 3 calls per run).
+-- Only headUpdate reads head.dir, and it is not called at present.
 function headTurnTowards(npc, pos)
-	npc.head.dir = VecNormalize(VecSub(pos, GetBodyTransform(npc.head.body).pos))
+	local x, y, z = TdsuVec3(pos)
+	local hp = NpcBodyTr(npc.head.body).pos
+	npc.head.dir = normalizeInto(npc.head.dir, x - hp[1], y - hp[2], z - hp[3])
 end
 
 function headUpdate(npc, dt)

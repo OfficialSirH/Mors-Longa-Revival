@@ -80,17 +80,28 @@ end
 function GunNet_ServerTick(dt)
 	GunNet_StepList(server.gunShells, ProjectileOperations)
 	GunNet_StepList(server.gunGrenades, GrenadeOperations)
+	-- (2026-11-29, performance) nothing in flight: no server.tick until the next shot (see GunNet_Idle)
+	if #server.gunShells == 0 and #server.gunGrenades == 0 and not GunNetKeepServerTick then
+		GunNetServerTick = GunNetServerTick or server.tick
+		server.tick = GunNet_Asleep
+	end
+end
+
+local function GunNet_WakeServer()
+	if GunNetServerTick then server.tick = GunNetServerTick end
 end
 
 -- A client fired a bullet. Simulate it for world effects and tell the other
 -- clients so they can draw it and hear it.
 function server.gunFire(playerId, data, soundPath, volume)
 	GunNet_AddShell(server.gunShells, GunNet_UnpackShell(data, playerId, true, false))
+	GunNet_WakeServer()
 	ClientCall(0, "client.gunRemoteFire", playerId, data, soundPath, volume)
 end
 
 function server.gunFireGrenade(playerId, data)
 	GunNet_AddShell(server.gunGrenades, GunNet_UnpackShell(data, playerId, true, false))
+	GunNet_WakeServer()
 	ClientCall(0, "client.gunRemoteGrenade", playerId, data)
 end
 
@@ -144,11 +155,55 @@ end
 client.gunShells = {}
 client.gunGrenades = {}
 
+-- (2026-11-29, performance) Every gun script (36 in play) had server.tick, client.tick, client.draw and
+-- client.render called each frame, held or not; for a gun nobody holds they do nothing. Measured with the profiler
+-- (A/B, calm scene): the engine's cost of entering a Lua callback is several microseconds even when the function
+-- returns at once, far more than the few engine calls inside. The engine looks the callbacks up each frame, so an
+-- idle gun swaps them out and back in:
+--  * client.render (parts sync, other players' parts, third-person copy): only while GunNet_Idle() is false.
+--  * client.draw / client.update (HUD, attachments): only while the gun is in the local inventory (both return at
+--    once otherwise), or while GunToolId is still unknown.
+--  * server.tick (the server's bullets / grenades): only while it has some in flight; server.gunFire /
+--    gunFireGrenade put it back. GunNetKeepServerTick (AK-50: hands out ammo to joining players) keeps it.
+-- An asleep callback is GunNet_Asleep = GetTime, an engine (C) function: setting the callback to nil instead makes
+-- the engine log a WARNING with the script's path on every call it would have made (thousands of lines a
+-- second). Result (profiler A/B, 8 rounds, all awake vs this): Script (client) -2.3 +-0.4 ms, CPU total -3.4 +-0.7
+-- ms per frame. client.tick stays a Lua function: it is what notices when a gun is picked up / held again.
+-- level.debug.gun_cb_awake (debug, client) keeps every callback awake (the old behaviour) for A/B tests.
+-- Idle = the local player does not hold this gun, no other player holds it (client.gunRemoteParts) and no
+-- third-person copy of it exists (client.gun3p). GunToolId is unknown until the gun's first GunInInventory call.
+GunNet_Asleep = GetTime
+
+function GunNet_Idle()
+	if GunCbAwake then return false end
+	if GunToolId == nil or next(client.gun3p) ~= nil then return false end
+	for p, e in pairs(client.gunRemoteParts) do
+		if GetPlayerTool(p) == e.tool then return false end
+	end
+	return GetPlayerTool() ~= GunToolId
+end
+
+function GunNet_ClientCallbacks(idle)
+	local cb = GunNetClientCb
+	if not cb then
+		cb = { draw = client.draw, render = client.render, update = client.update }
+		GunNetClientCb = cb
+	end
+	local inInv = GunCbAwake or GunToolId == nil or GunInInventory(GunToolId)
+	client.render = (not idle) and cb.render or GunNet_Asleep
+	client.draw = inInv and cb.draw or GunNet_Asleep
+	if cb.update then client.update = inInv and cb.update or GunNet_Asleep end
+end
+
 function GunNet_ClientTick(dt)
+	GunCbAwake = GetBool("level.debug.gun_cb_awake")
 	GunNet_StepList(client.gunShells, ProjectileOperations)
 	GunNet_StepList(client.gunGrenades, GrenadeOperations)
-	Gun3P_Pose()
 	Gun3P_ScopeTick()
+	local idle = GunNet_Idle()
+	GunNet_ClientCallbacks(idle)
+	if idle then return end
+	Gun3P_Pose()
 	-- Debug: Ctrl+O toggles part index labels on the held gun (see GunNet_DebugParts).
 	if InputDown("ctrl") and InputPressed("o") then client.gunDebugParts = not client.gunDebugParts end
 	-- Ctrl+L toggles a table of every part's local transform (position, size, rotation).
@@ -763,6 +818,7 @@ end
 
 -- After the gun scripts' client.tick (where they move the local parts), before rendering.
 function client.render(dt)
+	if GunNet_Idle() then return end   -- (2026-11-29, performance) see GunNet_Idle
 	GunNet_SendParts()
 	GunNet_ApplyRemoteParts()
 	Gun3P_Update(dt)

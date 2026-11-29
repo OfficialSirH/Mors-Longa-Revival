@@ -230,8 +230,8 @@
 								</group>
 							</body>
 						</group>
-						<group name="instance=MOD/items/Loots/melee-FireAxe.xml" pos="0.7 0.8 -0.7" rot="-70.0 140.0 0.0">
-							<body tags="Loot=melee-FireAxe_Fire-Axe_200_200 interact=Fire-Axe unbreakable focus=white" pos="0.0 0.05 0.0" dynamic="true">
+						<group name="instance=MOD/items/Loots/melee-fireaxe.xml" pos="0.7 0.8 -0.7" rot="-70.0 140.0 0.0">
+							<body tags="Loot=melee-fireaxe_Fire-Axe_200_200 interact=Fire-Axe unbreakable focus=white" pos="0.0 0.05 0.0" dynamic="true">
 								<group name="Wood" prop0="color=1 .85 .11" prop1="material=wood">
 									<voxbox name="Grip" tags="Grip" pos="-0.05 -0.05 -0.45" rot="0.0 0.0 0.0" size="1 1 7"/>
 								</group>

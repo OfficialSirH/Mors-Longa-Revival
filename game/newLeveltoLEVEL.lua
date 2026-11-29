@@ -40,6 +40,9 @@ HOST_SETTINGS = {
 	{ key = "savegame.mod.config.game.inf_thirst", name = "inf_thirst" },
 	{ key = "savegame.mod.config.game.god", name = "god" },
 	{ key = "savegame.mod.debug.healprobe", name = "healprobe" }, -- (2026-11-15) debug "healing readout"
+	-- (2026-11-29, MP, user) debug "Run Sandstorm": the storm's fog comes from the server (the host's setting), but each
+	-- machine played the storm sound by its own copy, so only the host heard it
+	{ key = "savegame.mod.config.daynight.run_sandstorm", name = "run_sandstorm" },
 }
 
 function PublishHostState()

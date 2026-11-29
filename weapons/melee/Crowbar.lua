@@ -6,12 +6,12 @@ DL_LABEL = "Crowbar"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-Crowbar", "Crowbar", "MOD/assets/vox/Weapons/Melee/Crowbar.vox", 3)
+	RegisterTool("melee-crowbar", "Crowbar", "MOD/assets/vox/Weapons/Melee/Crowbar.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-Crowbar"
+	Tool_Id = "melee-crowbar"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-Crowbar" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-crowbar" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

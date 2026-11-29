@@ -6,12 +6,12 @@ DL_LABEL = "BaseballBat"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-BaseballBat", "BaseballBat", "MOD/assets/vox/Weapons/Melee/BaseballBat.vox", 3)
+	RegisterTool("melee-baseballbat", "BaseballBat", "MOD/assets/vox/Weapons/Melee/BaseballBat.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-BaseballBat"
+	Tool_Id = "melee-baseballbat"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-BaseballBat" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-baseballbat" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

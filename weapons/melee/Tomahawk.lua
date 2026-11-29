@@ -6,12 +6,12 @@ DL_LABEL = "Tomahawk"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-Tomahawk", "Tomahawk", "MOD/assets/vox/Weapons/Melee/Tomahawk.vox", 3)
+	RegisterTool("melee-tomahawk", "Tomahawk", "MOD/assets/vox/Weapons/Melee/Tomahawk.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-Tomahawk"
+	Tool_Id = "melee-tomahawk"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-Tomahawk" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-tomahawk" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

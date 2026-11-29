@@ -28,7 +28,7 @@ end
 local A = load(2)
 local pressed = true
 A.def("InputPressed", function(k) if k == "usetool" and pressed then pressed = false return true end return false end)
-A.def("GetPlayerTool", function() return "melee-Crowbar" end)
+A.def("GetPlayerTool", function() return "melee-crowbar" end)
 A.def("GetPlayerCanUseTool", function() return true end)
 A.def("GetToolBody", function() return 77 end)
 local rays = 0
@@ -62,14 +62,14 @@ check(#fwd.args[2] == 2, "server: forwards only swing + fx (" .. #fwd.args[2] ..
 
 -- 3) another machine (player 1) holding nothing itself; player 2 holds the crowbar
 local B = load(1)
-B.def("GetPlayerTool", function(p) return p == 2 and "melee-Crowbar" or "none" end)
+B.def("GetPlayerTool", function(p) return p == 2 and "melee-crowbar" or "none" end)
 local POSE, HANDS = {}, {}
 B.def("SetToolTransformOverride", function(t, p) POSE[p] = t end)
 B.def("SetToolHandPoseLocalTransform", function(r, l, p) HANDS[p] = { r, l } end)
 local sounds = {}
 B.def("PlaySound", function(snd, pos) sounds[#sounds + 1] = { snd, pos } end)
 B.client.tick(1 / 60)
-local grip = B.MELEE_GRIPS["melee-Crowbar"].r
+local grip = B.MELEE_GRIPS["melee-crowbar"].r
 check(POSE[2] and POSE[2].rot[1] == 60 and POSE[1] == nil, "resting: player 2's crowbar posed at 60 deg, own tool left alone")
 check(math.abs(POSE[2].pos[1] + grip[1] - B.MELEE_HAND[1]) < 1e-9 and math.abs(POSE[2].pos[3] + grip[3] - B.MELEE_HAND[3]) < 1e-9,
 	"resting: the grip point sits in the right hand")
@@ -96,8 +96,8 @@ check(POSE[2] == nil and next(B.MeleeNet.remote) == nil, "tool switched mid-swin
 
 -- two-handed weapons put the left hand on the handle too
 local C = load(1)
-C.Tool_Id = "melee-FireAxe"
-C.def("GetPlayerTool", function(p) return p == 2 and "melee-FireAxe" or "none" end)
+C.Tool_Id = "melee-fireaxe"
+C.def("GetPlayerTool", function(p) return p == 2 and "melee-fireaxe" or "none" end)
 local H, CP = {}, {}
 C.def("SetToolHandPoseLocalTransform", function(r, l, p) H[p] = { r, l } end)
 C.def("SetToolTransformOverride", function(tr, p) CP[p] = tr end)
@@ -113,7 +113,7 @@ end
 
 -- crouching: the weapon follows player 2's animated shoulder down (the override frame stays at standing eye height)
 local D = load(1)
-D.def("GetPlayerTool", function(p) return p == 2 and "melee-Crowbar" or "none" end)
+D.def("GetPlayerTool", function(p) return p == 2 and "melee-crowbar" or "none" end)
 local DP = {}
 D.def("SetToolTransformOverride", function(tr, p) DP[p] = tr end)
 D.def("GetPlayerAnimator", function(p) return p == 2 and 55 or 0 end)

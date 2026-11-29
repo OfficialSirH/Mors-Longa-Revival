@@ -4,14 +4,14 @@ GCP_LABEL = GCP_LABEL or "melee"
 local sc = 1
 
 MeleeWeapons = {
-    ["melee-BaseballBat"]  = { damage = 12 * sc, holesize = 0.1, title = "BaseballBat"},
-    ["melee-CombatKnife"]  = { damage = 10 * sc, holesize = 0.2, title = "CombatKnife"},
-    ["melee-Crowbar"]      = { damage = 15 * sc, holesize = 0.3, title = "Crowbar"},
-    ["melee-DamnedScythe"] = { damage = 20 * sc, holesize = 0.3, title = "DamnedScythe"},
-    ["melee-FireAxe"]      = { damage = 35 * sc, holesize = 0.5, title = "FireAxe"},
-    ["melee-Katana"]       = { damage = 25 * sc, holesize = 0.4, title = "Katana"},
-    ["melee-Pipe"]         = { damage = 15 * sc, holesize = 0.1, title = "Pipe"},
-    ["melee-Tomahawk"]     = { damage = 10 * sc, holesize = 0.2, title = "Tomahawk"},
+    ["melee-baseballbat"]  = { damage = 12 * sc, holesize = 0.1, title = "BaseballBat"},
+    ["melee-combatknife"]  = { damage = 10 * sc, holesize = 0.2, title = "CombatKnife"},
+    ["melee-crowbar"]      = { damage = 15 * sc, holesize = 0.3, title = "Crowbar"},
+    ["melee-damnedscythe"] = { damage = 20 * sc, holesize = 0.3, title = "DamnedScythe"},
+    ["melee-fireaxe"]      = { damage = 35 * sc, holesize = 0.5, title = "FireAxe"},
+    ["melee-katana"]       = { damage = 25 * sc, holesize = 0.4, title = "Katana"},
+    ["melee-pipe"]         = { damage = 15 * sc, holesize = 0.1, title = "Pipe"},
+    ["melee-tomahawk"]     = { damage = 10 * sc, holesize = 0.2, title = "Tomahawk"},
 }
 
 function Apply_NPC_Damage_Player(hit_shape, hit_pos, tool_id)
@@ -52,6 +52,7 @@ MeleeNet = { ops = {}, holes = {}, impulses = {} }
 
 function MeleeNet_Queue(op)
     MeleeNet.ops[#MeleeNet.ops + 1] = op
+    client.postUpdate = MeleeNet_PostUpdate   -- awake while something is queued (see below)
 end
 
 function MeleeNet_MakeHole(pos, r0, r1, r2)
@@ -79,12 +80,18 @@ function MeleeNet_Impulse(body, pos, impulse)
     end
 end
 
-function client.postUpdate()
+-- (2026-11-29, performance) Entering a Lua callback costs the engine several microseconds even when it returns at
+-- once (gunnet.lua GunNet_Asleep), and the queue is empty nearly always: once it is sent, postUpdate becomes an
+-- engine function (GetTime; a nil callback makes the engine log a warning per call) until MeleeNet_Queue queues
+-- the next op.
+function MeleeNet_PostUpdate()
     if #MeleeNet.ops > 0 then
         ServerCall("server.meleeOps", MeleeNet.ops, GetLocalPlayer())
         MeleeNet.ops, MeleeNet.holes, MeleeNet.impulses = {}, {}, {}
     end
+    client.postUpdate = GetTime
 end
+client.postUpdate = MeleeNet_PostUpdate
 
 -----------------------------------------------------------------------------------------
 -- (2026-11-15, MP) Other players' melee weapons. The swing animation (SetToolTransform), its sounds and the hit
@@ -163,14 +170,14 @@ end
 -- is centred: every handle runs along the model's middle column, so the grips are at x 0 (x is kept for the record).
 local function voxPoint(x, z, y) return Vec(0, (z + 0.5) * 0.05, -(y + 0.5) * 0.05) end
 MELEE_GRIPS = {
-    ["melee-BaseballBat"]  = { r = voxPoint(2, 3.5, 9), l = voxPoint(2, 3.5, 3) },   -- knob 0, grip 1-5, barrel 16-30
-    ["melee-CombatKnife"]  = { r = voxPoint(1, 3.5, 2) },                           -- handle 0-3, guard 4
-    ["melee-Crowbar"]      = { r = voxPoint(1, 5, 4) },                             -- bar 1-17
-    ["melee-DamnedScythe"] = { r = voxPoint(1, 14.5, 20), l = voxPoint(1, 15.5, 8) }, -- snath 5-40, blade 41-47
-    ["melee-FireAxe"]      = { r = voxPoint(1, 4.5, 10), l = voxPoint(1, 4.5, 2) },  -- handle 0-24, head 25-28
-    ["melee-Katana"]       = { r = voxPoint(1, 3.5, 9), l = voxPoint(1, 3.5, 3) },   -- grip 0-12, guard 13
-    ["melee-Pipe"]         = { r = voxPoint(2, 5, 3) },                             -- pipe 0-16
-    ["melee-Tomahawk"]     = { r = voxPoint(1, 4.5, 3) },                           -- handle 0-13, head 14-18
+    ["melee-baseballbat"]  = { r = voxPoint(2, 3.5, 9), l = voxPoint(2, 3.5, 3) },   -- knob 0, grip 1-5, barrel 16-30
+    ["melee-combatknife"]  = { r = voxPoint(1, 3.5, 2) },                           -- handle 0-3, guard 4
+    ["melee-crowbar"]      = { r = voxPoint(1, 5, 4) },                             -- bar 1-17
+    ["melee-damnedscythe"] = { r = voxPoint(1, 14.5, 20), l = voxPoint(1, 15.5, 8) }, -- snath 5-40, blade 41-47
+    ["melee-fireaxe"]      = { r = voxPoint(1, 4.5, 10), l = voxPoint(1, 4.5, 2) },  -- handle 0-24, head 25-28
+    ["melee-katana"]       = { r = voxPoint(1, 3.5, 9), l = voxPoint(1, 3.5, 3) },   -- grip 0-12, guard 13
+    ["melee-pipe"]         = { r = voxPoint(2, 5, 3) },                             -- pipe 0-16
+    ["melee-tomahawk"]     = { r = voxPoint(1, 4.5, 3) },                           -- handle 0-13, head 14-18
 }
 -- Where the right hand holds it, in the player's frame at eye height (x right, y up, -z forward), as the engine's
 -- third-person tool frame (toolanimation.lua getToWorldTransform), and the resting tilt (= the first-person 60).

@@ -50,7 +50,10 @@ function client.init()
     -- This changes the color of all the text
     AutoPrimaryColor = { 0.1, 0.1, 0.1, 1 }
 
-    Selected = true
+    -- (2026-11-28, dev) savegame.mod.dev.no_start_book (per machine, default off) keeps the book closed at the start
+    -- of a level: it covered every screenshot of automated tests. The pause-menu "Instructions" button still opens it.
+    -- level.dev.no_start_book does the same for one level (the MCP bridge's savegame.mod.* is its own, not this mod's)
+    Selected = not (GetBool("savegame.mod.dev.no_start_book") or GetBool("level.dev.no_start_book"))
     Animation = 0
 
     Page = 1
@@ -63,6 +66,13 @@ function client.init()
 end
 
 function client.tick(dt)
+
+    -- (2026-11-29, dev) the switch also closes the book once when it is set after the level started (automated tests
+    -- set it through the registry; their savegame is fresh at every start)
+    if not BookDevClosed and (GetBool("savegame.mod.dev.no_start_book") or GetBool("level.dev.no_start_book")) then
+        BookDevClosed = true
+        Selected = false
+    end
 
     Walking = InputDown("up") or InputDown("down") or InputDown("left") or InputDown("right")
 

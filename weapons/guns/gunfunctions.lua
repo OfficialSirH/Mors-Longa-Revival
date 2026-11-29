@@ -29,6 +29,7 @@ local gunImpactSoundsLoaded = false
 -- (GetTime() is the same within one frame; inventory changes show on the next frame at the latest)
 local invCheck = {}
 function GunInInventory(id)
+	GunToolId = GunToolId or id   -- (2026-11-29) this script's own tool id (gunnet.lua GunNet_Idle)
 	local now = GetTime()
 	local c = invCheck[id]
 	if c and c.at == now and not GcProbeOld then return c.result end
@@ -37,10 +38,19 @@ function GunInInventory(id)
 	return c.result
 end
 
+-- (2026-11-29, performance) every gun script reads this each frame: keys and prefix built once, not per call
+local GUN_SLOT_KEYS = { "inventory.guns.1.item", "inventory.guns.2.item", "inventory.guns.3.item", "inventory.guns.4.item" }
+local gunInvPrefix = {}
 function GunInInventory_Read(id)
+	local prefix = gunInvPrefix[id]
+	if not prefix then
+		prefix = id .. "_"
+		gunInvPrefix[id] = prefix
+	end
+	local n = #prefix
 	for i = 1, 4 do
-		local item = GetString("inventory.guns." .. i .. ".item")
-		if item == id or item:sub(1, #id + 1) == id .. "_" then return true end
+		local item = GetString(GUN_SLOT_KEYS[i])
+		if item == id or (#item > n and item:sub(1, n) == prefix) then return true end
 	end
 	return false
 end
@@ -333,6 +343,14 @@ function ProjectileOperations(projectile)
 			didHitNpc = true
 
 		end
+		-- (2026-11-28, DEV animated NPCs, dev/anim_npc) a hole in their hit copy at every hit, before armor: the outfit is
+		-- metal / masonry, which stops the pellet (momentum 0) before the gun's own hole code runs (measured: 0 voxels
+		-- removed by a sawed-off blast; gore ragdolls get no bullet holes either). The NPC script copies the hole to
+		-- every player's visible model.
+		if HasTag(hitBody, "animnpc_hit") then
+			local r = math.max(0.06, math.min(0.2, damage * factor))
+			MakeHole(hitPos, r, r, r)
+		end
 		-- NPC DAMAGE START
 
 
@@ -504,7 +522,7 @@ function ProjectileOperations(projectile)
 			--	local projDontBreakNpc = didHitNpc and math.random() < 10000
 				--if projDontBreakNpc then factor = 0 end -- dont always break npc voxels
 				if didHitNpc then
-					
+
 					MakeHole(hitPos, damage*factor,0,0)
 				else
 					--DebugPrint("ji321o3j")

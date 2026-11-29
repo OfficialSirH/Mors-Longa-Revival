@@ -33,6 +33,9 @@ gravity = Vec(0,-10,0)
 function Blood_Pop() PaintRGBA() end
 function GunFunctions_LoadSounds() end
 function InputDown() return false end
+function GetBool(k) return R[k] and true or false end
+HeldTool = ""
+function GetPlayerTool(p) return HeldTool end
 function InputPressed() return false end
 function GetTime() return os.clock() end
 function GetEntityType() return "body" end
@@ -138,4 +141,55 @@ do
   count = 0 for h in pairs(live) do if h ~= rocket then count = count + 1 end end
   assert(count == 60, "still 60 casings after more shots")
   print("casing cap tests passed")
+end
+
+-- (2026-11-29) idle callbacks asleep: server.tick only while shells fly, client render / draw / update by use
+do
+  local realServerTick = function(dt) GunNet_ServerTick(dt) end
+  server.gunShells, server.gunGrenades = {}, {}
+  server.tick = realServerTick
+  GunNetKeepServerTick, GunNetServerTick = nil, nil
+  server.tick(1/60)
+  assert(server.tick == GunNet_Asleep and type(GunNet_Asleep) == "function", "nothing in flight: server.tick asleep (an engine function, not nil)")
+  GunNet_Fire({armor={1}, damage=0.2, pdamage=1, velocity=880, maxmomentum=2.5, momentum=2.5, pos=Vec(0,1,0),
+    predictedBulletVelocity=Vec(0,0,-880), factor=1}, "x.ogg", 0.7)
+  pump()
+  assert(server.tick == realServerTick, "a shot reaching the server wakes server.tick")
+  GunNetKeepServerTick = true
+  server.gunShells, server.gunGrenades = {}, {}
+  server.tick(1/60)
+  assert(server.tick == realServerTick, "GunNetKeepServerTick (AK-50, mounted guns): stays awake")
+  GunNetKeepServerTick = nil
+
+  local draw, render, update = function() end, function() end, function() end
+  client.draw, client.render, client.update = draw, render, update
+  client.gunShells, client.gunGrenades, client.gun3p, client.gunRemoteParts = {}, {}, {}, {}
+  GunNetClientCb, GunToolId = nil, nil
+  GunNet_ClientTick(1/60)
+  assert(client.draw == draw and client.render == render, "tool id unknown: everything awake")
+  GunToolId = "gun-x"
+  local inInv = false
+  GunInInventory = function(id) return inInv end
+  HeldTool = "extinguisher"
+  GunNet_ClientTick(1/60)
+  assert(client.draw == GunNet_Asleep and client.render == GunNet_Asleep and client.update == GunNet_Asleep, "not held, not in inventory: asleep")
+  inInv = true
+  GunNet_ClientTick(1/60)
+  assert(client.draw == draw and client.update == update and client.render == GunNet_Asleep, "in inventory: draw / update awake, render asleep")
+  HeldTool = "gun-x"
+  GunNet_ClientTick(1/60)
+  assert(client.render == render, "held: render awake")
+  HeldTool, inInv = "extinguisher", false
+  client.gunRemoteParts[2] = { tool = "gun-x", parts = {}, hidden = {} }
+  GetPlayerTool = function(p) if p == 2 then return "gun-x" end return HeldTool end
+  GunNet_ClientTick(1/60)
+  assert(client.render == render, "another player holds it: render awake")
+  GetPlayerTool = function(p) if p == 2 then return "sledge" end return HeldTool end
+  GunNet_ClientTick(1/60)
+  assert(client.render == GunNet_Asleep, "the other player switched away: asleep again")
+  R["level.debug.gun_cb_awake"] = true
+  GunNet_ClientTick(1/60)
+  assert(client.draw == draw and client.render == render and client.update == update, "debug key: everything awake")
+  R["level.debug.gun_cb_awake"] = nil
+  print("callback sleep tests passed")
 end

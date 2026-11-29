@@ -7,15 +7,24 @@ function init()
 	display=false
 end
 	
-function tick()
-	if v==GetPlayerVehicle() then
-		display = true
-	else
-		display = false
+-- (2026-11-28) A screen script runs once, on the host, and every player sees its picture (teardown-modding skill,
+-- measured on 2.2.0), so GetPlayerVehicle() alone is the host's car: lit only while the host drove. Now lit while any
+-- player is in this vehicle (the host's own check as the fallback if GetAllPlayers is missing here).
+function AnyPlayerIn(vehicle)
+	if not vehicle or vehicle == 0 then return false end
+	if GetAllPlayers then
+		for _, p in ipairs(GetAllPlayers()) do
+			if GetPlayerVehicle(p) == vehicle then return true end
+		end
+		return false
 	end
-	
+	return GetPlayerVehicle() == vehicle
+end
+
+function tick()
 	body = GetShapeBody(GetScreenShape(screen))
 	v=GetBodyVehicle(body)
+	display = AnyPlayerIn(v)
 	--Retrieve speed along forward direction (negative z axis)in local vehicle body transform
 	local t=GetVehicleTransform(v)
 	local vel=TransformToLocalVec(t,GetBodyVelocity(body))

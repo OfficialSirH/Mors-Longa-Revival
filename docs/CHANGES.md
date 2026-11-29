@@ -630,3 +630,105 @@ Behaviour changes decided by the user:
   log line on every frame a script deleted / spawned / made holes (~380 of a client's first 580 log lines). It writes
   only when `savegame.mod.debug_deletelog` is true now (checked once a second). Not the cause of the MP client crash
   (measured: the crash happened with it off, docs/STATUS.md), but no reason to ship it on.
+* Cadillac speedometer lights for any driver (2026-11-28): `vehicles/cars/!library/scripts/dash.lua` is a `<screen>`
+  script, which in multiplayer runs once on the host (every player sees its picture). It lit only while
+  `GetPlayerVehicle()` (the host's vehicle) was its car, so a joined player driving saw it dark. Now it lights while any
+  player is in the car. Single-player unchanged. Also fixed in passing: its first tick compared against a vehicle it had
+  not looked up yet. Checked in the two-window test with a temporary readout (lit with the joined player driving and
+  the host on foot, dark once they got out).
+* Melee tool ids in lower case (2026-11-28, user OK: no save compatibility needed during development): the eight
+  melee tools were registered as `melee-BaseballBat`, `melee-Katana`, ...; the registry stores key names in lower case
+  (teardown-modding skill, measured), so `ListKeys("game.tool")` returned `melee-katana` and code comparing that with
+  the registered id missed them (the old "melee tools are not in ListKeys" note in inventory.lua). All 106 references
+  in Lua / XML lower-cased (`melee-baseballbat`, `melee-combatknife`, `melee-crowbar`, `melee-damnedscythe`,
+  `melee-fireaxe`, `melee-katana`, `melee-pipe`, `melee-tomahawk`), and the 16 files named by id renamed to match
+  (`items/Loots/melee-*.xml`, `assets/img/icon/melee-*.png`). Inventories saved with the old ids no longer match.
+  Checked in game (host-only MP test): all eight register under the new ids; a spawned Katana was picked up into the
+  melee slot, equipped (`GetPlayerTool` = `melee-katana`), swung (cut the ground) and showed its inventory icon; no
+  log lines about missing melee files.
+* Debug menu, animated NPC test (2026-11-28, DEV): "Performance tests" gained "10 military NPCs ahead" (the existing
+  "10 NPCs ahead" with `Type=mil`), "10 animated NPCs ahead (dev)" and "delete animated NPCs (dev)"
+  (`lib/Config.lua`, `ui/ConfigMenu.lua` server.perfTest kinds `mil10` / `anim10` / `animclear`). The animated NPCs are
+  dev-only (`dev/anim_npc/animnpc_main.lua`, left out of the release): the button checks `HasFile` and does nothing
+  in the release. Nothing else in the game changed, except: `weapons/guns/gunfunctions.lua` punches a hole at every
+  bullet hit on a body tagged `animnpc_hit` (only the dev NPCs carry it; their metal / masonry outfit stops the pellet
+  before the gun's own hole code runs). Gore NPCs and the world are unaffected.
+* Dev switch `savegame.mod.dev.no_start_book` (2026-11-28, per machine, default off; `ui/Book.lua`): the instruction
+  book stays closed at the start of a level, and closes once when the switch is set mid-level (automated tests: their
+  savegame is fresh at every start). Players are unaffected.
+  (2026-11-29) `level.dev.no_start_book` does the same for one level: the MCP bridge's `savegame.mod.*` writes go to
+  the bridge's own save data, so automated tests use the level key. Likewise `level.debug.npcprofile` switches on the
+  NPC call profiler (besides the debug menu's `savegame.mod.debug.npcprofile`), which now also writes its report to
+  `level.debug.npc_callprofile`.
+* NPC script performance, Lua side (2026-11-29; numbers in docs/PERFORMANCE.md "Lua allocation"). Same behaviour,
+  fewer temporary tables:
+  - Step replay (`systems/goreai_stepreplay.lua`): each npc's recorded holds are refilled in place run to run (was
+    ~5 new tables per Constrain* call); `NpcBodyTr(body)` returns a body's transform read once per npc run (physics
+    does not move bodies while Lua runs); used by the head / jaw holds, turning, gun pointing, the robot transform and
+    the foot holds. Callers must not modify the returned table (`npc_stand_idle` copies the torso position now).
+  - TDSU helpers (`lib/TDSU/util_quat.lua`, `util_vec.lua`; every script that includes TDSU): `VecDist`,
+    `DirLookAt`, `QuatAngle`, `QuatDiff` as plain arithmetic. Checked against the old engine-based versions in game
+    (500-1500 random cases each: differences at float precision, <= 0.00025 deg for QuatAngle). They read vectors as
+    the engine does (measured): a missing component or a non-table argument (nil) counts as 0; a nil quaternion acts
+    as all zeros; a zero direction normalizes to (0, 0, 1). `QuatAngle` no longer sets the globals `av` / `bv`
+    (nothing read them).
+  - `npc_aiming_at_friendly` (`components/goreai_functions.lua`): the gun transform / directions once per npc and
+    only when the checks before them pass (were built for every other npc on every run). Same result. Original-mod
+    bug found, NOT changed (same code on the `original` branch): its third check measures to `GunToTorsoDir.pos`,
+    which is nil, so it passes only within 1 m of the world origin and the friendly-fire block practically never
+    triggers.
+  - Thinking's distance table reused per npc (was a DeepCopy per run); npc bullets' miss distance to each player
+    computed without temporary vectors (same formula; checked offline, 10000 cases, max difference 9e-14).
+  - Debug allocation probe (`systems/goreai_skip.lua` alloc_fns): its wrapper dropped nil results (broke DeepCopy
+    while wrapped); fixed.
+  - Second round (2026-11-29, after the user's in-game check of the first): robot movement
+    (`components/goreai_robot_movement.lua`): the torso axes and body center written out from the rotation into
+    reused tables; hover ray / normals / last ray without temporary tables; walking and strafing direction in per-npc
+    tables (one per direction; a new one outside a recorded run); footstep prediction and foot rays written out;
+    `foot.localTransform` no longer computed (nothing reads it); `robotTurnTowards` / `headTurnTowards` in place.
+    `FeetData` (registry-backed tuning table) read once per frame (MemoConfig). Gun pointing
+    (`npc_point_gun`): torso points written out (`TorsoPointXYZ`), the forward / hip points only in the branch that
+    uses them, the sway scalings as one factor, the debug switch from the per-frame config. Rotation formulas checked
+    against the engine in game (500 random transforms: axes 6e-7, points 6e-5 m at 200 m offsets).
+  - Third round (2026-11-29): an npc's 150 bullet records are only scanned while it may have one in flight
+    (`npc.shellsLive`: set when it fires, cleared by a scan that finds none active; `goreai_manage.lua`, also the
+    settled-dead path). Checked in game: 40 bullets in flight drained to 0 after new shots were stopped.
+  - Debug switch `level.goreai.extra_rays` (N extra npc-style ground raycasts per tick, results unused) to measure
+    raycast cost (`systems/goreai_skip.lua`).
+* Idle callbacks asleep (2026-11-29; numbers in docs/PERFORMANCE.md "Script tail"). Same behaviour:
+  - Guns (`weapons/guns/gunnet.lua`): a gun nobody holds swaps its client.render, client.draw / client.update (when
+    not in the inventory) and server.tick (when no bullet / grenade of it is in flight) for an engine function and
+    back when needed (held, another player holds it, a third-person copy exists, a shot reaches the server).
+    client.tick stays as the watcher. Kept awake by `GunNetKeepServerTick`: AK-50 / PKM (ammo for joining players)
+    and vehicles/MountedGun.lua (includes gunnet.lua; its server.tick runs the whole mounted gun; the mock tests
+    caught it). Debug key
+    `level.debug.gun_cb_awake` (client) = everything awake as before. `gunfunctions.lua` GunInInventory remembers the
+    gun's own tool id (GunToolId) and builds its registry keys once.
+  - Melee (`Melee_Functions.lua`): client.postUpdate only while hits / swings are queued.
+  - PlayerID client.tick asleep unless banned; PlayerID client.draw (empty), ToolManager server.tick (returned at
+    once) and Die.lua server.tick (no effect) are no longer callbacks.
+  - Inventory SaveInventory: change check without new strings per slot. AdvancedHealthScript: full-screen effect
+    pictures drawn only while their alpha is above 0.
+  Mock test: test_gunnet.lua "callback sleep". Verified (MP test, 2026-11-29): AKM picked up, held, fired (holes from the server's bullet), HUD shown; the joined
+  client built the host's third-person AKM; katana swing made holes; inventory survived a reload; no warnings.
+* Day / night weather blend (2026-11-29, `world/daynight/script/env.lua`): no template copies per tick (same
+  properties set; mock check against the old code, docs/PERFORMANCE.md "Script tail"). `level.IsSandstorm` written
+  when it changes (sandstorm.lua, as the other daynight keys).
+* Night vision per player (2026-11-29, MP, user's choice "per player, post-processing"). The server's day / night
+  script applied night vision through environment properties, which are everyone's and server-only, using the host's
+  goggles: the host's night vision brightened the world for every player, a client's showed only the overlay. Now
+  each player's goggles change only their own picture, with post-processing on their machine
+  (`weapons/guns/Thermals.lua` NightVision_Tick, NV_LOOK): brightness / gamma for the old exposure boost, colour
+  balance / saturation for the tints (nvg and pvs14 green, pnv10t cyan-blue, thermals dark grey under the body
+  highlights). The values from before are put back when the goggles go off. The look is an approximation of the old
+  one (no real exposure / light change), tuned by screenshots at night. The server no longer resets colour balance /
+  saturation every tick. Verified (MP test): host NVG green and bright, the client's picture unchanged, values back
+  to 1 after switching off. Not yet seen: pvs14 / pnv10t / thermals, and a client's own goggles.
+* Debug "Run Sandstorm" for everyone (2026-11-29, MP): added to the host's mirrored debug settings
+  (`game/newLeveltoLEVEL.lua` HOST_SETTINGS). The storm's fog followed the host's setting, but each machine played the
+  storm sound by its own copy, so only the host heard it.
+* Health script (2026-11-29, `player/HealthSystem/AdvancedHealthScript.lua`): a hitbox's limb name is read from its
+  tag once per handle (HitboxLimb) instead of ~78 times per frame; same values. Debug key `level.debug.healthprofile`
+  (client) shows the script's engine calls per frame (lib/CallProfiler.lua). Checked (MP test, God Mode off): damage
+  forwarded as the server does ("health.incoming.<limb>") landed on the right limb only (LARM 40 -> 25 for 15,
+  HEAD 25 -> 20, TORSO 75 -> 65); HUD body figure shows the damaged arm.

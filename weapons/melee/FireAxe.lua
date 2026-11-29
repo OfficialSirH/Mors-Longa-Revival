@@ -6,12 +6,12 @@ DL_LABEL = "FireAxe"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-FireAxe", "FireAxe", "MOD/assets/vox/Weapons/Melee/FireAxe.vox", 3)
+	RegisterTool("melee-fireaxe", "FireAxe", "MOD/assets/vox/Weapons/Melee/FireAxe.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-FireAxe"
+	Tool_Id = "melee-fireaxe"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-FireAxe" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-fireaxe" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

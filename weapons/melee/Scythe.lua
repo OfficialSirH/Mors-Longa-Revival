@@ -6,12 +6,12 @@ DL_LABEL = "Scythe"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-DamnedScythe", "DamnedScythe", "MOD/assets/vox/Weapons/Melee/DamnedScythe.vox", 3)
+	RegisterTool("melee-damnedscythe", "DamnedScythe", "MOD/assets/vox/Weapons/Melee/DamnedScythe.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-DamnedScythe"
+	Tool_Id = "melee-damnedscythe"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-DamnedScythe" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-damnedscythe" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

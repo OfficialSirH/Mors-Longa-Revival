@@ -69,8 +69,9 @@ Read next:
     added for testing; AVF body pushes capped (froze the game on the AGS-30's ~weightless gun).
 * Shelved (docs/STATUS.md): guns PKM / M9 / Bauer-553 / MGL, horde mode, custom difficulty, Refugee Van event behaviour, AS350
   rockets on RMB, AGS-30 aiming up / down.
-* Still v1 (dead in MP): CH-47 and Hind helicopters (user: later), `<screen>` scripts (docs/STATUS.md), unreached AVF configs
-  and test levels (docs/VEHICLES.md, docs/STATUS.md).
+* Still v1 (dead in MP): CH-47 and Hind helicopters (user: later), unreached AVF configs
+  and test levels (docs/VEHICLES.md, docs/STATUS.md). `<screen>` scripts stay v1 and DO work in MP (run once on
+  the host, every player sees the picture; checked 2026-11-28, docs/ENGINE.md).
 
 ## Next
 

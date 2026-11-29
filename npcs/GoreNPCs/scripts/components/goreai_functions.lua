@@ -128,8 +128,8 @@ end
 function npc_constrain_jaw(npc)
     if npc.Jaw then
 
-		local headTr = GetBodyTransform(npc.Head)
-        local jawTr = GetBodyTransform(npc.Jaw)
+		local headTr = NpcBodyTr(npc.Head) -- (2026-11-29) read once per run (goreai_stepreplay.lua)
+        local jawTr = NpcBodyTr(npc.Jaw)
         local targetTr = TransformToParentTransform(headTr, npc.limbInitTransforms.Jaw)
 
         ConstrainPosition(npc.Jaw, npc.Head, jawTr.pos, targetTr.pos)
@@ -141,7 +141,7 @@ end
 
 function npc_constrain_head_towards_pos(npc, pos, opt_max_angle)
 
-	local headTr = GetBodyTransform(npc.Head)
+	local headTr = NpcBodyTr(npc.Head) -- (2026-11-29) read once per run (goreai_stepreplay.lua)
 	opt_max_angle = opt_max_angle or 45
 
     if QuatAngle(headTr.pos, pos) < opt_max_angle then
@@ -407,6 +407,14 @@ end
 ---@return boolean blocked Line of sight is blocked
 function npc_aiming_at_friendly(npc, maxAngle)
 
+    -- (2026-11-29, performance) same result, less work: v1 read the gun transform twice and built the gun directions
+    -- for every other npc on every run (~15 new tables per pair, the largest allocation of the thinking code). The
+    -- checks are evaluated in the same order; the gun directions only once, and only when the checks before them pass.
+    -- NOTE (original-mod code, same on the `original` branch): the third check measures from the torso to
+    -- `GunToTorsoDir.pos`, which is nil (a direction has no .pos); VecDist treats it as the origin, so it passes only for
+    -- an npc within 1 m of the world origin and the friendly-fire block practically never triggers. Kept as it was.
+    local GunFwdDir, GunToTorsoDir
+
     for index, otherNpc in pairs(NPCs) do
 
         local otherTorso = otherNpc.Torso
@@ -417,14 +425,19 @@ function npc_aiming_at_friendly(npc, maxAngle)
 
                 local otherTorsoTr = GetBodyTransform(otherNpc.Torso)
 
-                local GunFwdDir = TransformToParentVec(GetBodyTransform(npc.Gun.body), Vec(0,0,-1))
-                local GunToTorsoDir = DirLookAt(GetBodyTransform(npc.Gun.body).pos, npc.torsoPos)
-
                 local blocked =
                     VecDist(npc.torsoPos, otherTorsoTr.pos) < npc.ai.thinking.attacking.friendly_fire_dist -- Close enough to matter.
                     and VecDist(npc.ai.aimPos, otherTorsoTr.pos) < VecDist(npc.ai.aimPos, npc.torsoPos)
-                    and VecDist(npc.torsoPos, GunToTorsoDir.pos) < 1 -- Not closer to one another.
-                    and VecAngle(GunFwdDir, GunToTorsoDir) < maxAngle
+                    and VecDist(npc.torsoPos, nil) < 1 -- Not closer to one another. (v1: GunToTorsoDir.pos, always nil)
+
+                if blocked then
+                    if not GunFwdDir then
+                        local gunTr = GetBodyTransform(npc.Gun.body)
+                        GunFwdDir = TransformToParentVec(gunTr, Vec(0,0,-1))
+                        GunToTorsoDir = DirLookAt(gunTr.pos, npc.torsoPos)
+                    end
+                    blocked = VecAngle(GunFwdDir, GunToTorsoDir) < maxAngle
+                end
 
                 if NpcTeamsEnabled then
                     blocked = blocked and npc.ai.teams.team ~= otherNpc.ai.teams.team

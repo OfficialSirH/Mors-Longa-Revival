@@ -107,8 +107,10 @@ Best primary sources, in order:
   works, so keep Spawn's result to clean up a prefab's scripts (GenerateRoad segment groups).
 * **`<screen script="...">` scripts run as v1**: with `#version 2` the `client`/`server` tables don't exist
   ("attempt to index global 'client'", Cadillac dashboard `dash.lua`, 2026-11-09). Kept v1 for now (`dash.lua`,
-  `tutMedTV.lua`, the helicopter screens). The engine disables v1 scripts in multiplayer (user, 2026-11-09), so these
-  screens are blank in MP: open item in [STATUS](STATUS.md) "Open questions and known gaps".
+  `tutMedTV.lua`, the helicopter screens). **Unlike level scripts, v1 screen scripts are NOT disabled in multiplayer**
+  (teardown-modding skill, measured 2026-11-22; checked for `dash.lua` 2026-11-28): the script runs once, on the host,
+  and every player sees its picture. So it reads the host's state: `GetPlayerVehicle()` with no id is the host's
+  (dash.lua now checks every player). The earlier note here ("blank in MP") was an inference, never measured.
 * The engine resets the walking speed every frame: set `SetPlayerWalkingSpeed` every server.tick (sprint fix).
 * Clients cannot delete/re-parent/move entities the server created ("invalid attempt to access server authored
   entity from client script"); world changes (Spawn of persistent things, SetBodyTransform of shared bodies,

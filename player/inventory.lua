@@ -158,14 +158,14 @@ local dimensions = { -- A table with every item dimensions
 		["rocket3"] = {3, 1},
 	},
 	melee = {_default = {1, 1},
-		["melee-Pipe"] = {1, 3},
-		["melee-Katana"] = {1, 4},
-		["melee-Tomahawk"] = {1, 2},
-		["melee-Crowbar"] = {1, 3},
-		["melee-CombatKnife"] = {1, 2},
-		["melee-FireAxe"] = {2, 4},
-		["melee-BaseballBat"] = {1, 4},
-		["melee-DamnedScythe"] = {2, 3},
+		["melee-pipe"] = {1, 3},
+		["melee-katana"] = {1, 4},
+		["melee-tomahawk"] = {1, 2},
+		["melee-crowbar"] = {1, 3},
+		["melee-combatknife"] = {1, 2},
+		["melee-fireaxe"] = {2, 4},
+		["melee-baseballbat"] = {1, 4},
+		["melee-damnedscythe"] = {2, 3},
 	},
 	general = {_default = {1, 1},
 		["general-gpu"] = {2, 1},
@@ -977,7 +977,7 @@ function InitInventory()
 
 	gunslist = {"gun-ak74m", "gun-ak101", "gun-ak74", "gun-ak12", "gun-ak50", "gun-akm", "gun-pp19", "gun-ar15", "gun-m16", "gun-m107", "gun-scarl", "gun-scarlg", "gun-scarh", "gun-scarhg", "gun-vector", "gun-mosin", "gun-mosinm", "gun-sks", "gun-mp43", "gun-rpg", "gun-ppsh41", "gun-mgl", "gun-ks23", "gun-svd", "gun-cz1012", "gun-g36k", "gun-sg553", "gun-g3", "gun-mp5", "gun-m870", "gun-p90", "gun-sv98", "gun-pkm"}
 	gunslist2 = {"gun-g17", "gun-mp443", "gun-deagle", "gun-tt33", "gun-m9", "gun-sawedoff", "gun-g18", "gun-fiveseven"}
-	meleelist = {"melee-BaseballBat", "melee-CombatKnife", "melee-FireAxe", "melee-Katana", "melee-Pipe", "melee-Tomahawk", "melee-DamnedScythe", "melee-Crowbar"} -- (v2 fix) Crowbar was missing
+	meleelist = {"melee-baseballbat", "melee-combatknife", "melee-fireaxe", "melee-katana", "melee-pipe", "melee-tomahawk", "melee-damnedscythe", "melee-crowbar"} -- (v2 fix) Crowbar was missing
 
 	hololist = {"gun-ak74m", "gun-ak101", "gun-ak74", "gun-ak12", "gun-akm", "gun-pp19", "gun-ar15", "gun-m16", "gun-m107", "gun-scarl", "gun-scarlg", "gun-scarh", "gun-scarhg", "gun-vector", "gun-mosinm", "gun-sks", "gun-mp43", "gun-svd", "gun-cz1012", "gun-g36k", "gun-sg553", "gun-g3", "gun-mp5", "gun-m870", "gun-p90", "gun-sv98", "gun-g17", "gun-deagle", "gun-tt33", "gun-m9", "gun-g18", "gun-fiveseven"}
 
@@ -1044,11 +1044,32 @@ end
 -- corrected as before, within a second).
 SaveSlotCache = {}
 SaveCacheFlushAt = 0
+-- (2026-11-29, performance) compares item and rotation directly (was a new "item|rotation" string per slot per frame)
+-- and the slot keys ("b3_7") are built once (SaveKey), not per slot per frame: ~500 fewer new strings per frame.
 local function slotChanged(key, item, rotation)
-	local sig = item .. "|" .. tostring(rotation)
-	if SaveSlotCache[key] == sig then return false end
-	SaveSlotCache[key] = sig
+	local c = SaveSlotCache[key]
+	if c then
+		if c[1] == item and c[2] == rotation then return false end
+		c[1], c[2] = item, rotation
+	else
+		SaveSlotCache[key] = { item, rotation }
+	end
 	return true
+end
+
+local SaveKeyTable = {}
+local function SaveKey(prefix, i, j)
+	local t = SaveKeyTable[prefix]
+	if not t then t = {} SaveKeyTable[prefix] = t end
+	local row = t[i]
+	if not row then row = {} t[i] = row end
+	local jj = j or 0
+	local k = row[jj]
+	if not k then
+		k = j and (prefix .. i .. "_" .. j) or (prefix .. i)
+		row[jj] = k
+	end
+	return k
 end
 
 function SaveInventory()
@@ -1063,7 +1084,7 @@ function SaveInventory()
 			local invSlot = backpack[i][j]
 			local item = invSlot[1]
 			local rotation = invSlot.rotation
-			if slotChanged("b"..i.."_"..j, item, rotation) then
+			if slotChanged(SaveKey("b", i, j), item, rotation) then
 			SetString("inventory.backpack."..i.."_"..j..".item", item)
 			if item==""then
 				ClearKey("savegame.mod.inventory.backpack."..i.."_"..j)
@@ -1085,7 +1106,7 @@ function SaveInventory()
 			local invSlot = stash[i][j]
 			local item = invSlot[1]
 			local rotation = invSlot.rotation
-			if slotChanged("s"..i.."_"..j, item, rotation) then
+			if slotChanged(SaveKey("s", i, j), item, rotation) then
 			SetString("inventory.stash."..i.."_"..j..".item", item)
 			if item==""then
 				ClearKey("savegame.mod.inventory.stash."..i.."_"..j)
@@ -1105,7 +1126,7 @@ function SaveInventory()
 		for j = 1,4 do
 			local invSlot = guns[i][j]
 			local item = invSlot[1]
-			if slotChanged("g"..j, item, nil) then
+			if slotChanged(SaveKey("g", j), item, nil) then
 			SetString("inventory.guns."..j..".item", item)
 			if item==""then
 				ClearKey("savegame.mod.inventory.guns."..j)
@@ -1121,7 +1142,7 @@ function SaveInventory()
 		for j = 1,3 do
 			local invSlot = armor[i][j]
 			local item = invSlot[1]
-			if slotChanged("a"..j, item, nil) then
+			if slotChanged(SaveKey("a", j), item, nil) then
 			SetString("inventory.armor."..j..".item", item)
 			if item==""then
 				ClearKey("savegame.mod.inventory.armor."..j)
@@ -5942,8 +5963,8 @@ function server.tick(dt)
 	local all = Settings.game.enable_tools.value
 	local tutorial = GetBool("level.tutorial")
 	-- Every tool we know of: the engine's tool list, plus every tool any inventory has asked about, plus the
-	-- always-allowed ones. (The melee tools are not in ListKeys("game.tool") [seen in-game], so a loop over that
-	-- list alone never enabled them.)
+	-- always-allowed ones. (The melee tools seemed missing from ListKeys("game.tool") [seen in-game]: the registry
+	-- stores key names in lower case, and their ids were mixed case ("melee-Katana"); lower-cased 2026-11-28.)
 	local tools, known = {}, {}
 	local function addTool(id) if id and id ~= "" and not known[id] then known[id] = true tools[#tools + 1] = id end end
 	for _, id in ipairs(ListKeys("game.tool")) do addTool(id) end

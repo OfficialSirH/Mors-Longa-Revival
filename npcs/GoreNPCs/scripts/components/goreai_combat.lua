@@ -468,6 +468,18 @@ function npc_release_gun(npc)
 	end
 end
 
+--- (2026-11-29, performance) TransformToParentPoint(tr, Vec(x, y, z)) as 3 numbers, no tables: the rotation of a
+--- body transform is a unit quaternion (same values as the engine's, checked in game).
+function TorsoPointXYZ(tr, x, y, z)
+    local q, p = tr.rot, tr.pos
+    local qx, qy, qz, qw = q[1], q[2], q[3], q[4]
+    local xx, yy, zz = qx * qx, qy * qy, qz * qz
+    local xy, xz, yz, wx, wy, wz = qx * qy, qx * qz, qy * qz, qw * qx, qw * qy, qw * qz
+    return p[1] + (1 - 2 * (yy + zz)) * x + 2 * (xy - wz) * y + 2 * (xz + wy) * z,
+        p[2] + 2 * (xy + wz) * x + (1 - 2 * (xx + zz)) * y + 2 * (yz - wx) * z,
+        p[3] + 2 * (xz - wy) * x + 2 * (yz + wx) * y + (1 - 2 * (xx + yy)) * z
+end
+
 function npc_point_gun(npc)
 
     if npc.Gun then
@@ -479,20 +491,28 @@ function npc_point_gun(npc)
     end
 
     -- (2026-11-17, performance) the torso transform read once (was 3x in the same step); unused l_armTr removed
-    local r_armTr           = GetBodyTransform(npc.R_ARM)
-    local r_upper_armTr     = GetBodyTransform(npc.RR_ARM)
-    local gunTr             = GetBodyTransform(npc.Gun.body)
-    local torsoTr           = GetBodyTransform(npc.Torso)
-    local torsoFwdPos       = TransformToParentPoint(torsoTr, Vec(0, 0, -100))
+    -- (2026-11-29) read once per run (goreai_stepreplay.lua NpcBodyTr; not modified here)
+    local r_armTr           = NpcBodyTr(npc.R_ARM)
+    local r_upper_armTr     = NpcBodyTr(npc.RR_ARM)
+    local gunTr             = NpcBodyTr(npc.Gun.body)
+    local torsoTr           = NpcBodyTr(npc.Torso)
 
-    local shoulderPos               = TransformToParentPoint(torsoTr, Vec(0.3, 0.6, 0.1))
-    local hipPos                    = TransformToParentPoint(torsoTr, Vec(0.3, 0, -0.2))
-    local rightHandShootAlignedPos  = VecAdd(VecScale(DirLookAt(shoulderPos, npc.ai.shootPosOffset), 0.5), shoulderPos)
+    -- (2026-11-29, performance) same values with fewer new tables (was ~20 per npc per run): the torso points written
+    -- out from its rotation, torsoFwdPos / hipPos only where they are used, the sway as numbers, the debug switch
+    -- from the per-frame config (same registry key, default false).
+    -- rightHandShootAlignedPos = shoulder + 0.5 * dir(shoulder -> shootPosOffset), taken BEFORE the sway below
+    -- changes shootPosOffset (as before)
+    local sx, sy, sz = TorsoPointXYZ(torsoTr, 0.3, 0.6, 0.1)
+    local ox, oy, oz = TdsuVec3(npc.ai.shootPosOffset)
+    local dx, dy, dz = ox - sx, oy - sy, oz - sz
+    local dl = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if dl == 0 then dx, dy, dz = 0, 0, 1 else dx, dy, dz = dx / dl, dy / dl, dz / dl end -- as VecNormalize
+    local rightHandShootAlignedPos  = Vec(dx * 0.5 + sx, dy * 0.5 + sy, dz * 0.5 + sz)
 
 
-    if GetBool("savegame.mod.config.goreai.draw_combat") then
-        DrawDot(shoulderPos,              1/15, 1/15, 1,1,1,1, false)
-        DrawDot(hipPos,                   1/15, 1/15, 1,1,0,1, false)
+    if config.goreai.draw_combat then
+        DrawDot(Vec(sx, sy, sz),          1/15, 1/15, 1,1,1,1, false)
+        DrawDot(Vec(TorsoPointXYZ(torsoTr, 0.3, 0, -0.2)), 1/15, 1/15, 1,1,0,1, false)
         DrawDot(rightHandShootAlignedPos, 1/15, 1/15, 0,1,0,1, false)
     end
 
@@ -506,17 +526,17 @@ function npc_point_gun(npc)
 
 
     -- Process sway pos.
-    local shootPos = VecCopy(npc.ai.shootPos) --todo make orbit start at zero and scale up
-    local dist = math.log(clamp(VecDist(gunTr.pos, shootPos), 0, math.huge))
+    local shootPos
+    local dist = math.log(clamp(VecDist(gunTr.pos, npc.ai.shootPos), 0, math.huge))
     if align then
 
         align = clamp(dist, Controls.distmin.value, Controls.distmax.value) / (clamp(align, 0.4, 1)) ^ 1.5
 
-        local swayVec = Vec(npc.sway.sos.x.value, npc.sway.sos.y.value, npc.sway.sos.z.value)
+        local sc = 1 -- all the scalings of the sway vector, applied once at the end
 
         -- running means more sway.
         if npc.running then
-            swayVec = VecScale(swayVec, clamp(VecLength(GetBodyVelocity(npc.Torso)), 1, 2))
+            sc = sc * clamp(VecLength(GetBodyVelocity(npc.Torso)), 1, 2)
         end
 
         if npc.ai.targeting.target then
@@ -525,7 +545,7 @@ function npc_point_gun(npc)
                 if GetPlayerVehicle(GoreP) == 0 then
                     -- player velocity offset
                     local velScale = AutoMap(VecLength(GetPlayerVelocity(GoreP)), 0, 4, 1, 1.2)
-                    swayVec = VecScale(swayVec, velScale)
+                    sc = sc * velScale
                 end
 
             end
@@ -536,20 +556,21 @@ function npc_point_gun(npc)
         local dist = VecDist(npc.ai.shootPos, gunTr.pos)
         if dist < 20 then
             local distScale = AutoMap(dist, 5, 20, 0.4, 1)
-            swayVec = VecScale(swayVec, distScale)
+            sc = sc * distScale
         end
 
         if npc.ai.teams.team == NPC_TEAMS.civ.title then
-            swayVec = VecScale(swayVec, 1.2)
+            sc = sc * 1.2
         end
 
-        swayVec = VecScale(swayVec, NPC_DIST_BASED_ACCURACY_SCALE)
+        sc = sc * NPC_DIST_BASED_ACCURACY_SCALE
 
         -- if npc.Gun.class == GUN_CLASSES.rpg then
         --     swayVec = VecScale(swayVec, 0.5)
         -- end
 
-        shootPos = VecAdd(npc.ai.shootPos, swayVec)
+        local px, py, pz = TdsuVec3(npc.ai.shootPos)
+        shootPos = Vec(px + npc.sway.sos.x.value * sc, py + npc.sway.sos.y.value * sc, pz + npc.sway.sos.z.value * sc)
         npc.ai.shootPosOffset = shootPos
 
     end
@@ -570,11 +591,12 @@ function npc_point_gun(npc)
 
     else
 
+        local torsoFwdPos = Vec(TorsoPointXYZ(torsoTr, 0, 0, -100)) -- (2026-11-29) only needed here
         ConstrainOrientation(npc.Gun.body, 0, gunTr.rot, QuatLookAt(torsoFwdPos, gunTr.pos), 10)
         -- ConstrainAngularVelocity(npc.Gun.body, 0, QuatLookAt(torsoFwdPos, gunTr.pos), 1)
 
         ConstrainOrientation(npc.R_ARM, 0, r_armTr.rot, npc.torsoTr.rot, 10)
-        ConstrainPosition(npc.R_ARM, npc.Torso, r_armTr.pos, hipPos, 10)
+        ConstrainPosition(npc.R_ARM, npc.Torso, r_armTr.pos, Vec(TorsoPointXYZ(torsoTr, 0.3, 0, -0.2)), 10) -- hipPos
 
     end
 
@@ -773,6 +795,7 @@ function npc_shoot(npc, spread, bullet_count)
                 npc.projectileHandler.shells[npc.projectileHandler.shellNum] = DeepCopy(npc.projectileHandler.defaultShell)
                 local shell = npc.projectileHandler.shells[npc.projectileHandler.shellNum]
                 shell.active = true
+                npc.shellsLive = true -- (2026-11-29) tick_npcs scans this npc's shells again (goreai_manage.lua)
                 shell.time = 0
                 shell.pos = shootPos
                 shell.momentum = npc.maxMomentum
@@ -806,6 +829,7 @@ function npc_shoot(npc, spread, bullet_count)
 
 end
 
+ProjectileRanges = {} -- (2026-11-29) reused by npc_projectile_operations (player id -> miss distance)
 function npc_projectile_operations(npc, projectile)
 
     if projectile.time < ternary(not npc.rpg, 4, 10) then
@@ -827,13 +851,18 @@ function npc_projectile_operations(npc, projectile)
 
     local point2 = VecAdd(projectile.pos, VecScale(dir, queryDist))
     -- (v2 goreai) v1 measured the miss distance to the one player; now to every player (Ranges[p]).
-    local Ranges = {}
+    -- (2026-11-29, performance) same math without temporary vectors (was ~12 new tables per player per shell per
+    -- tick): distance from the player point to the line through point2 along the flight direction `dir`
+    -- (point2 - pos is dir * queryDist, so its normal is dir).
+    local Ranges = ProjectileRanges
+    local d1, d2, d3 = dir[1], dir[2], dir[3]
     for _, p in ipairs(GorePlayerIds) do
         local pl = GorePlayers[p]
-        local Player = pl.vehicle == 0 and VecAdd(pl.pos, Vec(0, 1, 0)) or VecCopy(pl.pos)
-        local Relative = VecSub(Player, point2)
-        local Lookback = VecScale(VecNormalize(VecSub(point2,projectile.pos)), VecDot(Relative, VecNormalize(VecSub(point2,projectile.pos))))
-        Ranges[p] = VecLength(VecSub(Player, VecAdd(point2, Lookback)))
+        local pp = pl.pos
+        local r1, r2, r3 = pp[1] - point2[1], pp[2] + (pl.vehicle == 0 and 1 or 0) - point2[2], pp[3] - point2[3]
+        local t = r1 * d1 + r2 * d2 + r3 * d3
+        r1, r2, r3 = r1 - d1 * t, r2 - d2 * t, r3 - d3 * t
+        Ranges[p] = math.sqrt(r1 * r1 + r2 * r2 + r3 * r3)
     end
 
     local RHA = 0

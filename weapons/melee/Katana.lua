@@ -6,12 +6,12 @@ DL_LABEL = "Katana"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-Katana", "Katana", "MOD/assets/vox/Weapons/Melee/Katana.vox", 3)
+	RegisterTool("melee-katana", "Katana", "MOD/assets/vox/Weapons/Melee/Katana.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-Katana"
+	Tool_Id = "melee-katana"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-Katana" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-katana" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true

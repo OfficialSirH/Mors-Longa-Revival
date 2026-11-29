@@ -13,7 +13,9 @@ function server.init()
 	--deadeded = LoadSound("MOD/deathsnd.ogg")
 	ragdoll = GetString("savegame.mod.difficulty")
 end
-function server.tick()
+-- (2026-11-29, performance) the engine pays several microseconds per frame for every callback a script defines, even an empty one (weapons/guns/gunnet.lua GunNet_Asleep): this one changed nothing (FakeDead is only set by the commented-out code below), so it is no longer a
+-- callback.
+function Die_OldTick()
 	--DebugPrint("massive")
 	playerhealth = GetPlayerHealth()
 	--DebugPrint("Chosen: "..ragdoll)

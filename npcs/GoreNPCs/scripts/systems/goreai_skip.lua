@@ -73,6 +73,7 @@ end
 -- Allocation per function (inclusive, kB/s while the probe has the collector stopped): level.goreai.alloc_fns is a
 -- comma-separated list of global function names; each is wrapped to add its memory growth to GoreAllocFns[name].
 GoreAllocFnsList, GoreAllocOrig, GoreAllocFns = "", {}, {}
+function GoreAllocPack(...) return { n = select("#", ...), ... } end
 function GoreSkip_AllocFns()
     local list = GetString("level.goreai.alloc_fns")
     if list == GoreAllocFnsList then return end
@@ -87,9 +88,10 @@ function GoreSkip_AllocFns()
             _G[name] = function(...)
                 if not (GoreAlloc and GoreAlloc.stopped) then return f(...) end
                 local c = collectgarbage("count")
-                local r = { f(...) }
+                -- (2026-11-29) keeps nil results (unpack of { f(...) } dropped them: DeepCopy(nil) broke)
+                local r = GoreAllocPack(f(...))
                 GoreAllocFns[name] = GoreAllocFns[name] + collectgarbage("count") - c
-                return unpack(r)
+                return unpack(r, 1, r.n)
             end
         end
     end
@@ -118,8 +120,30 @@ function GoreSkip_Readout()
         n, alive, dead, rest, invalid, shells, active, #NPC_Bodies, torsos, collectgarbage and collectgarbage("count") or -1))
 end
 
+-- (2026-11-29, DEBUG) cost of one npc ground raycast: level.goreai.extra_rays = N makes N extra raycasts per tick,
+-- spread over the living npcs, set up like hoverUpdate's (physical large, the npc's own bodies and all NPC_Bodies
+-- rejected, 0.1 m cast radius, 2 m down from the torso). Results unused. 0 / unset = off.
+function GoreSkip_ExtraRays()
+    local n = GetInt("level.goreai.extra_rays")
+    if n <= 0 then return end
+    local living = {}
+    for _, npc in pairs(NPCs) do
+        if npc.isValid and not npc.dead and npc.Torso then living[#living + 1] = npc end
+    end
+    if #living == 0 then return end
+    local down = Vec(0, -1, 0)
+    for i = 1, n do
+        local npc = living[(i - 1) % #living + 1]
+        QueryRequire("physical large")
+        RejectAllBodies(npc.AllBodies)
+        RejectAllBodies(NPC_Bodies)
+        QueryRaycast(GetBodyTransform(npc.Torso).pos, down, 2, 0.1)
+    end
+end
+
 function GoreSkip_Tick()
     GoreSkip_Readout()
+    GoreSkip_ExtraRays()
     local list = GetString("level.goreai.skip")
     if list == GoreSkipList then return end
     GoreSkipList = list

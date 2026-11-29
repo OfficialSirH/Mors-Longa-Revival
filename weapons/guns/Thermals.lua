@@ -68,6 +68,41 @@ local function HighlightEnemy(body, fallback)
 	end
 end
 
+-- (2026-11-29, MP, user: "per player, post-processing") Each player's night vision changes only their own picture.
+-- It was applied by the server's day / night script (world/daynight/script/env.lua) through environment properties,
+-- which are the same for every player and which only the server may set: the host's goggles brightened the world for
+-- everyone, a client's only showed the overlay. Post-processing is per machine, so the look is approximated with it
+-- (tuned by screenshots at night, 2026-11-29): the old exposure boost -> brightness / gamma, the old tints -> colour
+-- balance. Bloom stays with the health script (it sets bloom every tick). The values from before the goggles went on
+-- are put back when they go off.
+NV_LOOK = {
+	nvg      = { brightness = 4,   gamma = 1.5, colorbalance = { 0.4, 1, 0.4 },    saturation = 0.5 },
+	pvs14    = { brightness = 4,   gamma = 1.5, colorbalance = { 0.35, 1, 0.35 },  saturation = 0.3 },
+	pnv10t   = { brightness = 3,   gamma = 1.4, colorbalance = { 0.3, 0.8, 1.1 },  saturation = 0.3 },
+	thermals = { brightness = 0.5, gamma = 1,   colorbalance = { 1, 1, 1 },        saturation = 0 },
+}
+
+function NightVision_Tick(on, kind)
+	local look = on and NV_LOOK[kind]
+	if look then
+		if not NVSaved then
+			local r, g, b = GetPostProcessingProperty("colorbalance")
+			NVSaved = { brightness = GetPostProcessingProperty("brightness"), gamma = GetPostProcessingProperty("gamma"),
+				saturation = GetPostProcessingProperty("saturation"), colorbalance = { r, g, b } }
+		end
+		SetPostProcessingProperty("brightness", look.brightness)
+		SetPostProcessingProperty("gamma", look.gamma)
+		SetPostProcessingProperty("colorbalance", look.colorbalance[1], look.colorbalance[2], look.colorbalance[3])
+		SetPostProcessingProperty("saturation", look.saturation)
+	elseif NVSaved then
+		SetPostProcessingProperty("brightness", NVSaved.brightness)
+		SetPostProcessingProperty("gamma", NVSaved.gamma)
+		SetPostProcessingProperty("colorbalance", NVSaved.colorbalance[1], NVSaved.colorbalance[2], NVSaved.colorbalance[3])
+		SetPostProcessingProperty("saturation", NVSaved.saturation)
+		NVSaved = nil
+	end
+end
+
 function client.tick(dt)
 	findtimer = findtimer - dt
 	DURABILITY = GetFloat("inventory.nvg.durability")
@@ -77,6 +112,7 @@ function client.tick(dt)
 	THERMAL = curEyeWear == "thermals"
 	PVS14 = curEyeWear == "pvs14"
 	PNV10T = curEyeWear == "pnv10t"
+	NightVision_Tick(NVGON, curEyeWear)
 
 	if NVGON and (THERMAL or PNV10T) then
 		if findtimer < 0 then

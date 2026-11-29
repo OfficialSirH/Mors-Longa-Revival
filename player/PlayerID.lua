@@ -19,6 +19,7 @@ function client.init()
 	end
 	PlayerId = GetString("savegame.mod.morb.inventory.playeid.string")
 	Banned = PlayerBanCheck(PlayerId)
+	if not Banned then client.tick = GetTime end
 end
 
 function PlayerBanCheck(id)
@@ -31,12 +32,11 @@ function PlayerBanCheck(id)
 	return IsBanned
 end
 
+-- (2026-11-29, performance) the engine pays several microseconds per frame for every callback a script defines, even an empty one (weapons/guns/gunnet.lua GunNet_Asleep): the draw was empty and is gone; the
+-- tick only acts for a banned player, so for everyone else it becomes an engine function (GetTime) in client.init
+-- (a nil callback makes the engine log a warning per call).
 function client.tick(dt)
 	if Banned then 
 		Menu()
 	end
-end	
-
-function client.draw()
-	-- DebugPrint(PlayerId)
 end

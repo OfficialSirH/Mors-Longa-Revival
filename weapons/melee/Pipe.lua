@@ -6,12 +6,12 @@ DL_LABEL = "Pipe"  -- crash breadcrumbs (lib/DeleteLog.lua)
 
 
 function server.init()
-	RegisterTool("melee-Pipe", "Pipe", "MOD/assets/vox/Weapons/Melee/Pipe.vox", 3)
+	RegisterTool("melee-pipe", "Pipe", "MOD/assets/vox/Weapons/Melee/Pipe.vox", 3)
 end
 
 function client.init()
 
-	Tool_Id = "melee-Pipe"
+	Tool_Id = "melee-pipe"
 
 	-- (v2) RegisterTool moved to server.init()
 
@@ -76,7 +76,7 @@ function client.tick(dt)
 		cycled = false
 		spinsmash = false
 	end
-	if GetPlayerTool() == "melee-Pipe" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
+	if GetPlayerTool() == "melee-pipe" and GetPlayerVehicle() == 0 and GetPlayerCanUseTool() then
 		if not cycled then
 		smashTimer = 0
 		cycled = true
