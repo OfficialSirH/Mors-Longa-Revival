@@ -12,7 +12,7 @@ SpawnList = {
     "MOD/prefabs/construction3.xml",
     "MOD/prefabs/construction4.xml",
         -- "MOD/prefabs/Credits.xml",
-    "MOD/prefabs/Debri.xml",
+    "MOD/prefabs/other/Debri.xml",
     "MOD/prefabs/grenade.xml",
     "MOD/prefabs/MGLgrenade.xml",
     "MOD/prefabs/militarybase1.xml",

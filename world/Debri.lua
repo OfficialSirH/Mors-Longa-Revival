@@ -30,11 +30,13 @@ function server.tick()
 	if tim > B and not done then
 		Explosion(BodyTrans.pos, 1)
 		done = true
+		server.tick = GetTime -- (2026-12-03) finished: an empty engine call instead of a FindBody every frame
 	end
 end
 
 function client.tick()
 	local body = shared.body
+	if shared.burning == false then client.tick = GetTime return end -- (2026-12-03) burnt out
 	if not shared.burning or not body or body == 0 or not IsHandleValid(body) then return end
 	BodyTrans = GetBodyTransform(body)
 	fire()

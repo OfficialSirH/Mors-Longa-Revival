@@ -118,9 +118,8 @@ function server.tick()
 
 
     -- (2026-11-15, performance) synced keys (sent to every client) written when they change, not every tick
-    DaynightSync("level.daynight.seconds", math.floor(Seconds), SetInt)
     DaynightSync("level.dayphase", GetDayPhaseTitle(), SetString)
-    DaynightSync("level.daynight.days", Days, SetFloat)
+    DaynightSync("level.daynight.days", math.floor(Days), SetFloat) -- whole days: its reader floors it
     DaynightSync("level.daynight.time_formatted", GetTimeFormatted12H(Seconds), SetString)
 
 

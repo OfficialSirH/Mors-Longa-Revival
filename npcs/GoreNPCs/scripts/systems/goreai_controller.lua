@@ -99,18 +99,8 @@ function npc_controller_control(npc, dt, c, player)
 
 
     npc.running = false
-    if c.move == "up" then
-        hoverMove(npc, 3)
-    elseif c.move == "down" then
-        hoverMove(npc, -3)
-    elseif c.move == "left" then
-        hoverMove(npc, 3, "left")
-    elseif c.move == "right" then
-        hoverMove(npc, 3, "right")
-    else
-        npc.robot.speed = 0
-        hoverMove(npc, 0)
-    end
+    if not ControllerMoves[c.move] then npc.robot.speed = 0 end
+    -- (2026-12-03) the walking itself is in npc_controller_move: Constrain* from tick crashes the v2 engine
 
     if c.reload then
         npc.reloading = true
@@ -120,6 +110,19 @@ function npc_controller_control(npc, dt, c, player)
     npc_stop_attacking(npc)
     npc_manage_shooting(npc, dt, c.shoot)
 
+end
+
+ControllerMoves = { up = { 3 }, down = { -3 }, left = { 3, "left" }, right = { 3, "right" } }
+
+--- Called from update_npcs_full (server.update): hoverMove holds the npc with ConstrainVelocity.
+function npc_controller_move(npc)
+    for _, c in pairs(Controllers) do
+        if c.npc == npc and c.aim then
+            local m = ControllerMoves[c.move]
+            if m then hoverMove(npc, m[1], m[2]) else hoverMove(npc, 0) end
+            return
+        end
+    end
 end
 
 function IsControllerNPC(npc)

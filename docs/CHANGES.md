@@ -58,8 +58,8 @@ Bugs fixed (all present in the original Workshop mod):
 * Refugee events (Civillian Jeep / Bus / Van, `vehicles/operators/ConvoyOperatorTransport.lua`): when the vehicle stopped near a
   player the stand-ins were deleted and `enemies/refugee/Ragdollrefugee1.xml` spawned, but the folder is
   `enemies/refugees/` (same in 9dde6dd): no live refugee ever got out. Path fixed in convert_operators.py
-  (2026-11-08). Ambushes (`chaseOperatorTransport.lua`, debug "Enemy Vehicle") spawn existing prefabs. Still open:
-  both scripts spawn `MOD/prefabs/Debri.xml` on destruction, which doesn't exist (not checked yet).
+  (2026-11-08). Ambushes (`chaseOperatorTransport.lua`, debug "Enemy Vehicle") spawn existing prefabs. Both
+  scripts spawned `MOD/prefabs/Debri.xml`, which doesn't exist: fixed 2026-12-03 (last entries).
 * NPCs never shot after the split (aim alignment in draw) — port issue, fixed. Killcam missed single-shot kills
   (head mark cleared one tick early).
 
@@ -732,3 +732,21 @@ Behaviour changes decided by the user:
   (client) shows the script's engine calls per frame (lib/CallProfiler.lua). Checked (MP test, God Mode off): damage
   forwarded as the server does ("health.incoming.<limb>") landed on the right limb only (LARM 40 -> 25 for 15,
   HEAD 25 -> 20, TORSO 75 -> 65); HUD body figure shows the damaged arm.
+* Wreck debris (2026-12-03, behaviour change, user's choice; original-mod bug, same path in 9dde6dd): the four vehicle
+  operators spawned `MOD/prefabs/Debri.xml`, the file is `prefabs/other/Debri.xml`, so no debris ever came out. Now a
+  destroyed chase / convoy car throws 10 pieces, a transport 20. Each burns 0.5-1.4 s, then EXPLODES (size 1, can
+  damage and hurt) and stays as Slag loot. A finished piece's callbacks go to sleep. Checked: 20 pieces spawned by hand
+  in the MP test (fire, holes, no errors); not seen from a real wreck.
+* Static-checker finds (2026-12-03):
+  - NPC option debug_combat: npc_point_gun drew debug dots on the server (client-only camera), which stops the NPC
+    server script. Removed; the client's overlay remains.
+  - "Control an NPC": walking (ConstrainVelocity) moved from server.tick to update_npcs_full (npc_controller_move).
+    Verified: controlled a soldier, walked, released, no errors. Mock test in test_npcview.lua.
+  - Spawn menu quickload called a missing init(): now client.init(). `sfnInt` returned nil for whole numbers (as v1).
+  - `world/simplerotate.lua` includes `script/common.lua` (`common.lua` was not found; segment M8 only, as v1).
+  - `level.daynight.seconds` (read by nothing) no longer synced, `days` synced as whole days.
+* NPC debug overlays (2026-12-03, port issue): debug_position / outlines / healthbar / text / navigation / combat and
+  draw_bones drew nothing unless Debug Mode was on, because the server sent ordinary npcs to the clients only then
+  (v1 had no such condition). Now any of these options on the host sends them (`goreai_netview.lua`
+  GoreAI_OverlaysOn). draw_bullet_hits ported: the server sends each NPC projectile hit to the host's client. Marks
+  don't follow a world shift. Mock test in test_npcview.lua; checked in the MP test by the user (2026-12-03).

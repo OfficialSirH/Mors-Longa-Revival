@@ -7,9 +7,10 @@
 -- with the fields the v1 draw code reads (healthbars, boss icon, debug overlays, controller info). The v1 draw code
 -- (debug/goreai_debug.lua, goreai_ui.lua, draw_combat_details) then runs unchanged on the client.
 --   Published: bosses (their health bars show for everyone within 20 m), controlled npcs, and every npc while the
---   host's debug mode (config.db) is on; the debug fields (nav path, thinking state, aim points) only in debug mode.
+--   host's debug mode (config.db) or any NPC overlay option is on (2026-12-03: v1's overlays need no debug mode); the
+--   debug fields (nav path, thinking state, aim points) only then.
 --   A record is replaced whole, at most every GORE_VIEW_INTERVAL s and only when it changed.
--- Not ported: projectile impact debug dots (npcs_debug_projectiles: the hit list is server data).
+-- Projectile impacts (draw_bullet_hits, 2026-12-03): the hit list is server data, sent to the host's client per hit.
 
 GORE_VIEW_INTERVAL = 0.1
 
@@ -87,13 +88,36 @@ function GoreAI_ViewRecord(npc, full)
     return rec
 end
 
+GORE_OVERLAYS = { "pos_dot", "outlines", "healthbar_debug", "text_debug", "draw_debug", "draw_combat", "draw_bones" }
+
+--- The host's debug menu has an NPC overlay (or debug mode) on.
+function GoreAI_OverlaysOn()
+    if DebugMode then return true end
+    for _, k in ipairs(GORE_OVERLAYS) do
+        if config.goreai[k] then return true end
+    end
+    return false
+end
+
+--- Once per tick: new projectile hits to the host's client (draw_bullet_hits).
+function GoreAI_SendDebugHits()
+    if #Debug_hitPositions_shapes == 0 then return end
+    if config.goreai.draw_projectile_impacts then
+        for _, h in ipairs(Debug_hitPositions_shapes) do
+            local s, p = h.sourcePos, h.hitPos
+            ClientCall(1, "client.goreDebugHit", s[1], s[2], s[3], p[1], p[2], p[3])
+        end
+    end
+    Debug_hitPositions_shapes = {}
+end
+
 function GoreAI_PublishNPCs(dt)
     GoreView.timer = GoreView.timer - dt
     if GoreView.timer > 0 then return end
     GoreView.timer = GORE_VIEW_INTERVAL
 
     shared.goreNpcs = shared.goreNpcs or {}
-    local full = DebugMode and true or false
+    local full = GoreAI_OverlaysOn()
     local keep = {}
     for id, npc in pairs(NPCs) do
         if npc.isValid and IsHandleValid(npc.Torso) then
@@ -177,6 +201,10 @@ function GoreAI_ClientProxy(key, r)
             },
         },
     }
+end
+
+function client.goreDebugHit(sx, sy, sz, hx, hy, hz)
+    table.insert(Debug_hitPositions_shapes, { sourcePos = Vec(sx, sy, sz), hitPos = Vec(hx, hy, hz), time = GetTime() })
 end
 
 --- client.tick: NPCs / ControllerNPC on this client from the server's records.

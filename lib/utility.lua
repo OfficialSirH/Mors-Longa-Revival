@@ -521,6 +521,7 @@ do
                 int = int .. c
             end
         end
+        return tonumber(int) -- (2026-12-03) whole numbers have no "." (v1 returned nil)
 
     end
     function sfnPadZeroes(n, pad)

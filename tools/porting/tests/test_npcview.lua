@@ -81,6 +81,12 @@ check(store.g1 and store.g1.dbg and store.g1.dbg.state == "attack" and #store.g1
 srv.DebugMode = false
 srv.GoreAI_PublishNPCs(0.2)
 check(store.g1 == nil and store.b1 and store.b1.dbg == nil, "publish: debug off again -> ordinary npc removed")
+srv.config.goreai.draw_combat = true
+srv.GoreAI_PublishNPCs(0.2)
+check(store.g1 and store.g1.dbg, "publish: an overlay option alone (debug mode off) sends every npc")
+srv.config.goreai.draw_combat = nil
+srv.GoreAI_PublishNPCs(0.2)
+check(store.g1 == nil, "publish: overlay option off again -> ordinary npc removed")
 
 ------------------------------------------------------------------ 2. client view + v1 draw code
 local cli = load("client")
@@ -150,6 +156,8 @@ srv.ORDER = { 1, 2 }
 srv.PLAYERS[2] = { pos = { 0, 0, 0 }, health = 1 }
 srv.server.goreControlInput(unpack(input.args))
 srv.tick_controller(1/60)
+check(moved == nil, "controller: tick does not walk the npc (Constrain* from tick crashes the engine)")
+srv.npc_controller_move(grunt)
 check(moved == 3 and shot == true and grunt.ai.aimPos[1] == 100 and tool[1] == "physgun" and tool[2] == 2
 	and next(srv.violations) == nil, "controller: server drives the npc with player 2's input")
 check(frozen == 2 and hidden == 2, "controller: player 2's own character is frozen and hidden while controlling")

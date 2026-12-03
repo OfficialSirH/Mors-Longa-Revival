@@ -53,7 +53,7 @@
 	<instance pos="40.0 0.5 70.0" rot="0.0 0.0 0.0" file="MOD/prefabs/spawnables/enemies/millitary/Ragdollmil3.xml"/>
 	<instance pos="40.0 0.5 80.0" rot="0.0 0.0 0.0" file="MOD/prefabs/spawnables/enemies/millitary/Ragdollmil38.xml"/>
 	<instance pos="40.0 0.5 90.0" rot="0.0 0.0 0.0" file="MOD/prefabs/spawnables/enemies/millitary/Ragdollmil46.xml"/>
-	<instance pos="50.0 0.5 10.0" rot="0.0 0.0 0.0" file="MOD/prefabs/Debri.xml"/>
+	<instance pos="50.0 0.5 10.0" rot="0.0 0.0 0.0" file="MOD/prefabs/other/Debri.xml"/>
 	<instance pos="50.0 0.5 100.0" rot="0.0 0.0 0.0" file="MOD/prefabs/spawnables/enemies/millitary/Ragdollmil8.xml"/>
 	<instance pos="50.0 0.5 20.0" rot="0.0 0.0 0.0" file="MOD/prefabs/Perk5.xml"/>
 	<instance pos="50.0 0.5 30.0" rot="0.0 0.0 0.0" file="MOD/prefabs/spawnables/enemies/civilian/Ragdollciv2.xml"/>

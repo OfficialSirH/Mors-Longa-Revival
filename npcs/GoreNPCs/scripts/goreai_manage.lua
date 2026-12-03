@@ -264,6 +264,8 @@ function update_npcs_full(dt, frame)
 
                 end
 
+                npc_controller_move(npc) -- (2026-12-03) was in tick_controller (Constrain* from tick)
+
                 npc_melee_hold_weapons(npc)
 
                 if npc.Gun and IsHandleValid(npc.Gun.body) then -- (v2 goreai) moved here from tick_npcs

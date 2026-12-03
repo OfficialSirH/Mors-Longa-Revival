@@ -185,7 +185,7 @@ function OperatorTick(dt)
 						V = GetVehicleTransform(vehicle)
 						Explosion(V.pos, 2)
 						for i=1,10 do
-							Spawn("MOD/prefabs/Debri.xml", Transform(Vec(V.pos[1] + math.random(-100,100)/100, V.pos[2] + math.random(-100,100)/100, V.pos[3] + math.random(-100,100)/100)))
+							Spawn("MOD/prefabs/other/Debri.xml", Transform(Vec(V.pos[1] + math.random(-100,100)/100, V.pos[2] + math.random(-100,100)/100, V.pos[3] + math.random(-100,100)/100)))
 						end
 						PlaySound(CB, GetVehicleTransform(vehicle).pos, 15)
 						OpPlayDistantSound(CBD, GetVehicleTransform(vehicle).pos) -- (v2 operator) for every player

@@ -556,14 +556,16 @@ function npcs_debug_projectiles()
 
     local positions_max = 50
 
-    if #Debug_hitPositions_shapes > positions_max then
+    while #Debug_hitPositions_shapes > positions_max do -- (2026-12-03) several hits can arrive per frame
         table.remove(Debug_hitPositions_shapes, 1)
     end
 
     for index, data in ipairs(Debug_hitPositions_shapes) do
 
-        data.sourcePos  = VecAdd(data.sourcePos, MapMoveVec)
-        data.hitPos     = VecAdd(data.hitPos, MapMoveVec)
+        if MapMoveVec then -- (v2) server only: on the client the marks don't follow a world shift
+            data.sourcePos  = VecAdd(data.sourcePos, MapMoveVec)
+            data.hitPos     = VecAdd(data.hitPos, MapMoveVec)
+        end
 
         -- local r = (GetTime() - data.time) / 10 -- fades to red over 10 seconds.
         local r = AutoMap(index, 1, #Debug_hitPositions_shapes, 0, 1)

@@ -793,8 +793,7 @@ function client.handleCommand(cmd) HandleQuickload(cmd) end
 function HandleQuickload(cmd)
 	for _, word in ipairs(splitString(cmd, " ")) do
 		if word == "quickload" then
-            init()
-            Init_Settings()
+            client.init() -- (v2: was init() + Init_Settings(), init doesn't exist; client.init calls both)
         end
 		break
 	end

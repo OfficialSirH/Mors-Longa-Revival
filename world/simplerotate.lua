@@ -1,7 +1,7 @@
 #version 2
 #include "script/include/player.lua"
 -- (v2) server: rotating joint prop.
-#include "common.lua"
+#include "script/common.lua"
 function server.init()
 	j_rotate = FindJoint("rotate")
 	f_speed = GetFloatParam("speed",500)

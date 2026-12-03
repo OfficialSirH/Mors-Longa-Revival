@@ -510,11 +510,8 @@ function npc_point_gun(npc)
     local rightHandShootAlignedPos  = Vec(dx * 0.5 + sx, dy * 0.5 + sy, dz * 0.5 + sz)
 
 
-    if config.goreai.draw_combat then
-        DrawDot(Vec(sx, sy, sz),          1/15, 1/15, 1,1,1,1, false)
-        DrawDot(Vec(TorsoPointXYZ(torsoTr, 0.3, 0, -0.2)), 1/15, 1/15, 1,1,0,1, false)
-        DrawDot(rightHandShootAlignedPos, 1/15, 1/15, 0,1,0,1, false)
-    end
+    -- (2026-12-03) v1 drew three debug dots here (draw_combat option). This runs on the server, DrawDot needs the
+    -- client-only camera: it stopped the whole NPC server script. The client draws npc_draw_debug_combat instead.
 
 
     local align = nil
@@ -1402,9 +1399,7 @@ function tick_npc_aim_alignment()
             npc.aim.gun = lerp(npc.aim.gun, gun_align, ternary(npc.aim.gun < gun_align, inc, dec))
         end
     end
-    if not config.goreai.draw_projectile_impacts or #Debug_hitPositions_shapes > 200 then
-        Debug_hitPositions_shapes = {}
-    end
+    GoreAI_SendDebugHits()
 end
 
 function draw_combat()
