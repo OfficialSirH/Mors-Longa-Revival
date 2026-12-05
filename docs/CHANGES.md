@@ -750,3 +750,7 @@ Behaviour changes decided by the user:
   (v1 had no such condition). Now any of these options on the host sends them (`goreai_netview.lua`
   GoreAI_OverlaysOn). draw_bullet_hits ported: the server sends each NPC projectile hit to the host's client. Marks
   don't follow a world shift. Mock test in test_npcview.lua; checked in the MP test by the user (2026-12-03).
+* "No room in backpack" (2026-12-05, user OK; behaviour addition): an item picked up that fits in no slot and not in
+  the backpack is still dropped back at the player's feet as in v1, now with an engine HUD notification
+  (`player/inventory.lua`, pickup placement). In an MP game a friend with a probably full backpack "could no longer
+  pick up any item" while money, perks and crates still worked. To test in-game.

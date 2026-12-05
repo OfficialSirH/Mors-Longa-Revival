@@ -2968,6 +2968,9 @@ function client.tick(dt)
 		if GetString("inventory.pickup") ~= "" then
 			SetString("inventory.drop", GetString("inventory.pickup"))
 			SetString("inventory.pickup", "")
+			-- (2026-12-05, user OK) v1 dropped an item that fits nowhere back at the player's feet without a word,
+			-- which looked like "can't pick anything up" (MP game, full backpack). Engine HUD notification (hud.lua).
+			SetString("hud.notification", "No room in backpack")
 		end
 	end
 
