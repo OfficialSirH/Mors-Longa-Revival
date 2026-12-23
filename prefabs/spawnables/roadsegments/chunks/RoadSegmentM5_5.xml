@@ -1,0 +1,14 @@
+<prefab version="1.3.0"><group name="instance=MOD/prefabs/spawnables/roadsegments/RoadSegmentM5.xml" pos="0.0 0.0 0.0" rot="0.0 0.0 0.0"><group name="nonphysical" pos="79.0 0.3 -1.3" rot="0.0 0.0 0.0" prop0="collide=false"><voxbox pos="16.0 8.3 203.7" rot="0.0 90.0 0.0" size="995 10 10" brush="MOD/main/terrain/overpass_bridge.vox" object="overpass:segment under support" />
+			<voxbox pos="8.9 8.3 203.69997" rot="0.0 90.0 0.0" size="995 10 10" brush="MOD/main/terrain/overpass_bridge.vox" object="overpass:segment under support" />
+			<voxbox pos="15.89999 0.3 -199.79999" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="8.89999 0.3 -177.59999" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="15.89999 0.3 -177.59999" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="8.89999 0.3 -199.79999" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="15.89999 0.3 131.20003" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="8.89999 0.3 153.40004" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="15.89999 0.3 175.60005" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="15.89999 0.3 153.40002" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="8.89999 0.3 175.60005" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="15.89999 0.3 197.80005" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+			<voxbox pos="8.89999 0.3 197.80005" rot="0.0 0.0 0.0" size="11 80 11" brush="MOD/main/terrain/overpass_bridge.vox" object="support pillar lite" />
+		</group></group></prefab>

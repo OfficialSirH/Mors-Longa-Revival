@@ -1,0 +1,5 @@
+<prefab version="1.3.0"><group name="instance=MOD/prefabs/spawnables/roadsegments/RoadSegmentM5.xml" pos="0.0 0.0 0.0" rot="0.0 0.0 0.0"><group name="support pillars" pos="88.7 0.7 -1.2" rot="0.0 0.0 0.0" prop0="texture=16">
+			</group>
+		<group name="nonphysical" pos="79.0 0.3 -1.3" rot="0.0 0.0 0.0" prop0="collide=false">
+			</group>
+	</group></prefab>

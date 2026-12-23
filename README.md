@@ -12,24 +12,24 @@
   <b><a href="https://steamcommunity.com/groups/OverdriveStudiosTD">Overdrive Studios Steam group</a></b>
 </p>
 
+## AI DISCLOSURE
+
+This project's whole porting process was done with Claude.
+
 ## About this port
 
 Mors Longa Revival brings the original to Teardown 2.x and its co-op multiplayer:
 
-- **Co-op for up to 4 players.** Each player has their own inventory, health, injuries, guns and money; the road is
-  generated ahead of the player furthest along, and players left behind are brought along. Only the host starts a
-  run (the host's difficulty, rules, perks and garage apply).
+- **Co-op for up to 4 players.** Each player has their own inventory, health, injuries, guns and money; the road is generated ahead of the player furthest along, and players left behind are brought along. Only the host starts a run (the host's difficulty, rules, perks and garage apply).
 - **Vehicles with seats.** Every drivable vehicle has seats; friendly NPCs ride along too.
-- **Mounted guns without the separate AVF mod.** Technicals, tanks, BMPs, the Katyusha, the Kornet / AGS-30 tripods
-  and the other armed vehicles work on their own: a gunner place and AVF's shells, ported with credit.
-- **Flyable AS350 helicopter** with seats and a mouse-aim flight model (the enemy helicopters keep their original
-  AI).
+- **Mounted guns without the separate AVF mod.** Technicals, tanks, BMPs, the Katyusha, the Kornet / AGS-30 tripods and the other armed vehicles work on their own: a gunner place and AVF's shells, ported with credit.
+- **Flyable AS350 helicopter** with seats and a mouse-aim flight model (the enemy helicopters keep their original AI).
 - Many original bugs fixed along the way. The full list of changes against the original is in
-  [docs/TECHNICAL_REFERENCE.md](docs/TECHNICAL_REFERENCE.md) §8, unfinished or set-aside content in §9.
+  [docs/CHANGES.md](docs/CHANGES.md), unfinished or set-aside content in [docs/STATUS.md](docs/STATUS.md).
 
-**Status:** everything is tested in single-player; multiplayer testing is next. Not yet in the port: the CH-47 and
-Hind helicopters (single-player only for now), horde mode (unfinished in the original too), the unfinished PKM, M9,
-Bauer-553 and MGL guns, and the AGS-30 aiming up and down.
+**Status:** Heavily tested in local multiplayer and decently tested in online multiplayer.
+Not yet in the port: the CH-47 and Hind helicopters (single-player only for now), horde mode (unfinished in the original too),
+the unfinished PKM, M9, Bauer-553 and MGL guns, and the AGS-30 aiming up and down.
 
 ## Story
 
@@ -69,6 +69,6 @@ fractures. And lastly, kill anyone that means you harm.
 
 ## For developers
 
-Start with [CLAUDE.md](CLAUDE.md) (handoff notes), then [docs/TECHNICAL_REFERENCE.md](docs/TECHNICAL_REFERENCE.md),
+Start with [CLAUDE.md](CLAUDE.md) (handoff notes), then [docs/TECHNICAL_REFERENCE.md](docs/TECHNICAL_REFERENCE.md) (index of the technical docs),
 [docs/PORTING.md](docs/PORTING.md) and [tools/porting/README.md](tools/porting/README.md). The Workshop upload is built
 with `tools/porting/make_release.py` (a copy without the development files).

@@ -1,0 +1,29 @@
+<prefab version="1.6.0">
+	<!-- (2026-11-28) DEV: the animated NPC's corpse = the gore NPC's own ragdoll (Standard Ragdoll with the Alashyan
+	     Forces outfit, as Ragdollmil1.xml) without the gore AI script; vest (at the height the gore NPCs end up with: torso-local y 0.21, measured; 1.0 put the vest over the head) and helmet are separate bodies (inside the group: a prefab spawns only its first root element, measured) that
+	     animnpc_main.lua merges into the torso / head (as goreai_initializer.lua merge_extra_shapes) -->
+	<group name="animnpc corpse" prop0="file=MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox">
+		<instance pos="0.0 0.0 0.0" rot="0.0 0.0 0.0" file="MOD/prefabs/assets/ragdoll components/Standard Ragdoll.xml"/>
+		<body tags="animnpc_corpse_extra=torso" pos="0.0 0.8 0.0" dynamic="true"><vox pos="0.05 0.21 -0.14" rot="0.0 -180.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="front armor">
+				<vox pos="-0.0 0.0 -0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="back armor" />
+				<vox pos="0.17 0.0 -0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="back armorside" />
+				<vox pos="0.18 0.0 0.05" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="pocket" />
+				<vox pos="-0.08 0.0 0.05" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="pocket" />
+				<vox pos="-0.17 0.0 -0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="back armorside" />
+				<vox pos="0.17 0.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="front armor side" />
+				<vox pos="-0.17 0.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="front armor side" />
+				<vox pos="-0.17 0.4 -0.1" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="strap armor3" />
+				<vox pos="0.17 0.4 -0.1" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="strap armor3" />
+			</vox>
+		</body>
+		<body tags="animnpc_corpse_extra=head" pos="0.0 1.5 0.0" dynamic="true"><vox pos="0.05 0.26 0.0" rot="0.0 -180.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmet_top">
+				<vox pos="0.0 -0.15 -0.134" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_back" />
+				<vox pos="-0.15 -0.15 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_side" />
+				<vox pos="0.15 -0.15 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_side" />
+				<vox pos="0.1 -0.25 0.15" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_front" />
+				<vox pos="-0.15 -0.15 0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_frontglass" />
+				<vox pos="0.15 -0.15 0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_frontglass" />
+			</vox>
+		</body>
+	</group>
+</prefab>

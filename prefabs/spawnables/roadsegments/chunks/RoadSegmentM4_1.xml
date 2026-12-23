@@ -1,0 +1,3 @@
+<prefab version="1.3.0"><group name="instance=MOD/prefabs/spawnables/roadsegments/RoadSegmentM4.xml" pos="0.0 0.0 0.0" rot="0.0 0.0 0.0"><group><group name="ground" pos="100.09998 0.4 -3.1" rot="0.0 180.0 0.0" prop0="texture=19 0.5"><voxbox name="sand:normal" pos="-36.49997 0.2 -4.39998" rot="0.0 -90.0 0.0" size="58 1 634" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal" />
+				<voxbox name="sand:normal" pos="100.10002 0.2 -4.4" rot="0.0 -90.0 0.0" size="58 1 851" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal" />
+				</group></group></group></prefab>

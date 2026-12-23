@@ -1,0 +1,6 @@
+<prefab version="1.3.0"><group name="instance=MOD/prefabs/spawnables/roadsegments/RoadSegmentM4.xml" pos="0.0 0.0 0.0" rot="0.0 0.0 0.0"><group><group name="road" pos="100.09998 0.4 -1.5" rot="0.0 180.0 0.0" prop0="texture=16"><voxbox name="highway road right" pos="100.1 0.2 -19.0" rot="0.0 -90.0 0.0" size="162 2 873" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:right road" offset="0 5" />
+				<voxbox name="highway road right" pos="-36.5 0.2 -19.0" rot="0.0 -90.0 0.0" size="162 2 634" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:right road" offset="0 5 5" />
+				<voxbox name="highway road left" pos="-33.2 0.2 3.0" rot="0.0 -90.0 0.0" size="162 2 667" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:left road" offset="0 5 13" />
+				<voxbox name="highway road left" pos="100.1 0.2 3.0" rot="0.0 -90.0 0.0" size="162 2 840" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:left road" offset="0 5" />
+				<voxbox name="highway road right" pos="100.1 0.2 -19.9" rot="0.0 -90.0 0.0" size="9 2 901" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:sand merge" offset="0 5" />
+				</group></group></group></prefab>

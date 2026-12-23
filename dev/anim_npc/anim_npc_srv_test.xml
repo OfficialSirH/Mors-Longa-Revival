@@ -1,0 +1,8 @@
+<prefab version="1.6.0">
+	<group name="animated NPC, server model test (dev only)">
+		<!-- (2026-11-28) anim_npc_srv.lua: the animated NPC's model on the server. Spawn with
+		     level.debug.perftest_request = "fileground:MOD/dev/anim_npc/anim_npc_srv_test.xml". -->
+		<location tags="animsrv_origin"/>
+		<script file="MOD/dev/anim_npc/anim_npc_srv.lua"/>
+	</group>
+</prefab>

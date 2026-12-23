@@ -1,0 +1,8 @@
+<prefab version="1.6.0">
+	<group name="animated NPC test, Alashyan Forces outfit (dev only)">
+		<!-- (2026-11-28) anim_npc.lua with the dressed character (anim_npc_alashyan.xml, from make_outfit.py). Spawn with
+		     level.debug.perftest_request = "fileground:MOD/dev/anim_npc/anim_npc_alashyan_test.xml". -->
+		<location tags="animnpc_origin"/>
+		<script file="MOD/dev/anim_npc/anim_npc.lua" param0="character=MOD/dev/anim_npc/anim_npc_alashyan.xml"/>
+	</group>
+</prefab>

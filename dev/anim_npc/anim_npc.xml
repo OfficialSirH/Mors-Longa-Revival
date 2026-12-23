@@ -1,0 +1,9 @@
+<prefab version="1.6.0">
+	<group name="animated NPC test (dev only)">
+		<!-- (2026-11-28) Prototype: an NPC animated like a player (the game's own player_locomotion.lua) holding and
+		     aiming a rifle. Spawn it with the debug hook: level.debug.perftest_request =
+		     "fileground:MOD/dev/anim_npc/anim_npc.xml" (15 m in front of the host). See anim_npc.lua. -->
+		<location tags="animnpc_origin"/>
+		<script file="MOD/dev/anim_npc/anim_npc.lua"/>
+	</group>
+</prefab>

@@ -4,6 +4,7 @@ local function rec(name) return function(...) calls[name] = (calls[name] or 0) +
 for _, n in ipairs{"PlaySound","SpawnParticle","PointLight","DrawLine","MakeHole","Explosion","SpawnFire","ApplyBodyImpulse","PaintRGBA","ParticleReset","ParticleType","ParticleTile","ParticleSticky","ParticleRadius","ParticleAlpha","ParticleEmissive","ParticleColor","ParticleGravity","ParticleCollide","ParticleDrag","QueryRejectBody","QueryRejectShapes","Delete","SetBodyTransform","SetBodyVelocity","Spawn","SetPlayerTool"} do _G[n] = rec(n) end
 local R = {}
 function SetFloat(k,v) calls.SetFloat=(calls.SetFloat or 0)+1 R[k]=v end
+function SetBool(k,v) R[k]=v end -- (2026-11-15) damage writers raise level.goreai.damage_pending
 function GetFloat(k) return R[k] or 0 end
 function SetInt(k,v) R[k]=v end
 function GetInt(k) return R[k] or 0 end
@@ -32,6 +33,9 @@ gravity = Vec(0,-10,0)
 function Blood_Pop() PaintRGBA() end
 function GunFunctions_LoadSounds() end
 function InputDown() return false end
+function GetBool(k) return R[k] and true or false end
+HeldTool = ""
+function GetPlayerTool(p) return HeldTool end
 function InputPressed() return false end
 function GetTime() return os.clock() end
 function GetEntityType() return "body" end
@@ -44,17 +48,17 @@ function GetLocalPlayer() return 1 end
 function IsPlayerLocal(p) return p == 1 end
 local function pump() while #outbox > 0 do local m = table.remove(outbox,1); local f = assert(loadstring("return "..m[1]))(); f(unpack(m[2])) end end
 -- load the code under test (only the functions we need from gunfunctions.lua)
-local src = io.open("script/gunfunctions.lua","rb"):read("*a"):gsub("\r","")
+local src = io.open("weapons/guns/gunfunctions.lua","rb"):read("*a"):gsub("\r","")
 local a = src:find("function GunRaycast"); local b = src:find("\nfunction ShootNewDontCallYet")
 assert(loadstring(src:sub(a,b)))()
 local g1 = src:find("function GrenadeOperations"); local g2 = src:find("\nfunction ADS")
 assert(loadstring(src:sub(g1,g2)))()
-dofile("script/gunnet.lua")
+dofile("weapons/guns/gunnet.lua")
 
 GunNet_ServerInit()
 local shell = {armor={1,1,1,1,1}, damage=0.2, pdamage=1, tracer=true, velocity=880, maxmomentum=2.5, momentum=2.5,
   pos=Vec(0,1,0), predictedBulletVelocity=Vec(0,0,-880), factor=1, active=false}
-GunNet_Fire(shell, "MOD/snd/Weapons/ak/ak_0.ogg", 0.7)
+GunNet_Fire(shell, "MOD/assets/snd/Weapons/ak/ak_0.ogg", 0.7)
 assert(#client.gunShells == 1 and client.gunShells[1].doWorld == false)
 pump() -- server.gunFire -> ClientCall(client.gunRemoteFire) -> local, ignored
 assert(#server.gunShells == 1 and server.gunShells[1].doFx == false and server.gunShells[1].owner == 1)
@@ -74,7 +78,7 @@ assert(not calls.MakeHole and not calls.SetFloat and not calls.ApplyBodyImpulse 
 assert((calls.PlaySound or 0) >= 1 and (calls.SpawnParticle or 0) >= 1, "client must do fx")
 -- remote player's shot reaches this client with sound
 calls = {}
-client.gunRemoteFire(2, {pos=Vec(0,1,0), predictedBulletVelocity=Vec(0,0,-880), momentum=1, maxmomentum=1, armor={}}, "MOD/snd/x.ogg", 0.7)
+client.gunRemoteFire(2, {pos=Vec(0,1,0), predictedBulletVelocity=Vec(0,0,-880), momentum=1, maxmomentum=1, armor={}}, "MOD/assets/snd/x.ogg", 0.7)
 assert(calls.PlaySound == 1 and #client.gunShells >= 1)
 -- grenade: explosion only on server
 GunNet_FireGrenade({pos=Vec(0,1,0), predictedBulletVelocity=Vec(0,0,-10)})
@@ -109,4 +113,83 @@ do
   for i = 1, 90 do assert(math.abs(T[i][1] - orig[i]) < 1e-6, "part " .. i .. " moved twice") end
   assert(T[5][2] == -1, "part moved by the gun script must be left alone")
   print("tool part fix-up tests passed")
+end
+-- (2026-11-15) spent casings: only the newest CASING_CAP stay, shared by every gun (tag), rockets never counted
+do
+  local live, tags, nextH, now = {}, {}, 100, 0
+  function Spawn(xml) nextH = nextH + 1 live[nextH] = xml return { nextH, nextH + 1000 } end -- a body and a shape
+  function GetEntityType(e) return e < 1000 and "body" or "shape" end
+  function SetBodyVelocity() end
+  function GetTime() return now end
+  function SetTag(h, t, v) tags[h] = tags[h] or {} tags[h][t] = v end
+  function GetTagValue(h, t) return tags[h] and tags[h][t] or "" end
+  function FindBodies(t) local out = {} for h in pairs(live) do if tags[h] and tags[h][t] then out[#out + 1] = h end end return out end
+  function Delete(h) live[h] = nil end
+  local first
+  for i = 1, 70 do
+    now = i * 0.1
+    server.gunSpawnCasing(i % 2 == 0 and "MOD/assets/vox/riflecasing.xml" or "MOD/assets/vox/pistolcasing.xml", {}, Vec())
+    first = first or nextH
+  end
+  local count = 0 for _ in pairs(live) do count = count + 1 end
+  assert(count == CASING_CAP and CASING_CAP == 60, "70 casings: the newest 60 stay")
+  assert(live[first] == nil and live[first + 9] == nil and live[first + 10] ~= nil, "the 10 oldest were deleted")
+  server.gunSpawnCasing("MOD/prefabs/rpg_rocket.xml", {}, Vec())
+  local rocket = nextH
+  for i = 1, 5 do now = 100 + i server.gunSpawnCasing("MOD/assets/vox/shotguncasing.xml", {}, Vec()) end
+  assert(live[rocket] and not (tags[rocket] and tags[rocket].ml_casing), "a rocket is neither tagged nor deleted")
+  count = 0 for h in pairs(live) do if h ~= rocket then count = count + 1 end end
+  assert(count == 60, "still 60 casings after more shots")
+  print("casing cap tests passed")
+end
+
+-- (2026-11-29) idle callbacks asleep: server.tick only while shells fly, client render / draw / update by use
+do
+  local realServerTick = function(dt) GunNet_ServerTick(dt) end
+  server.gunShells, server.gunGrenades = {}, {}
+  server.tick = realServerTick
+  GunNetKeepServerTick, GunNetServerTick = nil, nil
+  server.tick(1/60)
+  assert(server.tick == GunNet_Asleep and type(GunNet_Asleep) == "function", "nothing in flight: server.tick asleep (an engine function, not nil)")
+  GunNet_Fire({armor={1}, damage=0.2, pdamage=1, velocity=880, maxmomentum=2.5, momentum=2.5, pos=Vec(0,1,0),
+    predictedBulletVelocity=Vec(0,0,-880), factor=1}, "x.ogg", 0.7)
+  pump()
+  assert(server.tick == realServerTick, "a shot reaching the server wakes server.tick")
+  GunNetKeepServerTick = true
+  server.gunShells, server.gunGrenades = {}, {}
+  server.tick(1/60)
+  assert(server.tick == realServerTick, "GunNetKeepServerTick (AK-50, mounted guns): stays awake")
+  GunNetKeepServerTick = nil
+
+  local draw, render, update = function() end, function() end, function() end
+  client.draw, client.render, client.update = draw, render, update
+  client.gunShells, client.gunGrenades, client.gun3p, client.gunRemoteParts = {}, {}, {}, {}
+  GunNetClientCb, GunToolId = nil, nil
+  GunNet_ClientTick(1/60)
+  assert(client.draw == draw and client.render == render, "tool id unknown: everything awake")
+  GunToolId = "gun-x"
+  local inInv = false
+  GunInInventory = function(id) return inInv end
+  HeldTool = "extinguisher"
+  GunNet_ClientTick(1/60)
+  assert(client.draw == GunNet_Asleep and client.render == GunNet_Asleep and client.update == GunNet_Asleep, "not held, not in inventory: asleep")
+  inInv = true
+  GunNet_ClientTick(1/60)
+  assert(client.draw == draw and client.update == update and client.render == GunNet_Asleep, "in inventory: draw / update awake, render asleep")
+  HeldTool = "gun-x"
+  GunNet_ClientTick(1/60)
+  assert(client.render == render, "held: render awake")
+  HeldTool, inInv = "extinguisher", false
+  client.gunRemoteParts[2] = { tool = "gun-x", parts = {}, hidden = {} }
+  GetPlayerTool = function(p) if p == 2 then return "gun-x" end return HeldTool end
+  GunNet_ClientTick(1/60)
+  assert(client.render == render, "another player holds it: render awake")
+  GetPlayerTool = function(p) if p == 2 then return "sledge" end return HeldTool end
+  GunNet_ClientTick(1/60)
+  assert(client.render == GunNet_Asleep, "the other player switched away: asleep again")
+  R["level.debug.gun_cb_awake"] = true
+  GunNet_ClientTick(1/60)
+  assert(client.draw == draw and client.render == render and client.update == update, "debug key: everything awake")
+  R["level.debug.gun_cb_awake"] = nil
+  print("callback sleep tests passed")
 end

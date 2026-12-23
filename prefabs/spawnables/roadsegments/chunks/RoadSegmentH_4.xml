@@ -1,0 +1,87 @@
+<prefab version="1.6.0"><group name="instance=MOD/prefabs/spawnables/roadsegments/RoadSegmentH.xml" pos="-102.10001 0.1 0.0" rot="0.0 0.0 0.0"><group><group><group name="ground" prop0="texture=19 0.5"><vox pos="175.5 0.7 64.7" rot="0.0 110.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="160.10001 0.7 49.5" rot="0.0 -60.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="15.4 0.7 -43.2" rot="0.0 -110.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="22.7 0.7 39.3" rot="0.0 -60.0 0.0" file="MOD/assets/vox/trees/Small 14.vox" />
+					<vox pos="173.7 0.7 -42.0" rot="0.0 -60.0 0.0" file="MOD/assets/vox/trees/Small 14.vox" />
+					<vox pos="31.7 0.7 50.8" rot="0.0 180.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="39.6 0.7 86.7" rot="0.0 180.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="46.6 0.7 90.3" rot="0.0 70.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="88.2 0.7 87.4" rot="0.0 160.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="56.1 0.7 90.99999" rot="0.0 -120.0 0.0" file="MOD/assets/vox/trees/Small 13.vox" />
+					<vox pos="80.7 0.7 61.8" rot="0.0 100.0 0.0" file="MOD/assets/vox/trees/Small 14.vox" />
+					<vox pos="99.1 0.7 49.0" rot="0.0 0.0 0.0" file="MOD/assets/vox/trees/Small 14.vox" />
+					<vox pos="177.8 0.7 37.0" rot="0.0 -20.0 0.0" file="MOD/assets/vox/trees/Small 15.vox" />
+					<vox pos="143.10001 0.7 -65.4" rot="0.0 -100.0 0.0" file="MOD/assets/vox/trees/Small 15.vox" />
+					<vox pos="22.4 0.7 -51.3" rot="0.0 -170.0 0.0" file="MOD/assets/vox/trees/Small 15.vox" />
+					<vox pos="162.5 0.7 -47.6" rot="0.0 -100.0 0.0" file="MOD/assets/vox/trees/Small 15.vox" />
+				</group><group name="road" prop0="texture=16"><group name="roads" pos="100.0 0.1 36.1"><voxbox name="highway road l edge" pos="100.0 0.5 -57.7" rot="0.0 -90.0 0.0" size="9 2 2000" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:sand merge" offset="0 5" />
+						<voxbox name="highway road l" pos="-100.0 0.5 -40.6" rot="0.0 90.0 0.0" size="162 2 2000" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:left road" offset="0 5" />
+						<voxbox name="highway road r edge" pos="-100.0 0.5 -17.7" rot="0.0 90.0 0.0" size="9 2 2000" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="highway:sand merge" offset="0 5" />
+						</group></group><group prop0="texture=8"><vox pos="0.2 0.7 0.8" rot="0.0 -90.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="80speedsign" />
+					<vox pos="0.2 0.7 18.6" rot="0.0 -90.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="80speedsignD" />
+					<vox pos="188.7 0.7 19.8" rot="0.0 -50.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="giveawaysign" />
+					<vox pos="68.1 0.7 20.9" rot="0.0 -130.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="40speedsign" />
+					<group layer="driverlicenseexam"><vox pos="87.2 0.7 37.3" rot="0.0 -100.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+						<vox pos="44.0 0.7 38.7" rot="0.0 140.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+						<vox pos="70.8 0.7 35.3" rot="0.0 70.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+						<vox pos="62.0 0.7 38.4" rot="0.0 -110.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+						<vox pos="66.9 0.7 40.0" rot="0.0 -40.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+						<vox pos="65.73581 0.7 33.78312" rot="0.0 140.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+						<vox pos="74.736 0.7 26.383" rot="0.0 0.0 0.0" file="MOD/main/terrain/ground_building_assets_highway.vox" object="StopsignD" />
+					</group></group><group name="Background" pos="100.0 0.4 138.39999" rot="0.0 0.0 0.0" prop0="texture=19 0.5"><vox pos="-48.8 -0.1 12.8" file="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal" scale="4" />
+					<vox pos="48.8 -0.1 12.8" file="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal" scale="4" />
+					<vox pos="-48.8 -0.1 -289.60001" file="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal" scale="4" />
+					<vox pos="48.8 -0.1 -289.60001" file="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal" scale="4" />
+				</group><group name="Power Lines" pos="95.5 -0.1 94.6"><vox pos="-84.2 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="-58.39999 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="-27.20002 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="4.0 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="35.19999 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="66.39994 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="91.09998 0.8 0.00001" rot="0.0 90.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="-7.3 0.8 -21.49999" rot="0.0 140.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+					<vox pos="4.6 0.8 -36.69999" rot="0.0 150.0 0.0" texture="8 0.5" file="MOD/assets/vox/Props/USMIL/pole.vox" object="pole" />
+				</group></group><group name="gas station" pos="130.40004 0.7 42.8" rot="0.0 0.0 0.0" prop0="texture=7"><group name="station store" pos="0.9 0.0 10.1"><group name="static" pos="0.0 0.0 10.6"><group name="walls" pos="0.0 -0.1 0.0"><vox name="floor" pos="0.2 0.1 0.1" texture="7 0.5" file="MOD/main/gas station/gas station store.vox" object="ground" />
+							<vox name="basic" pos="-12.6 0.1 0.4" texture="7 0.5" file="MOD/main/gas station/gas station store.vox" object="right wall" />
+							<vox name="basic" pos="12.5 0.3 0.4" texture="7 0.5" file="MOD/main/gas station/gas station store.vox" object="left wall" />
+							<vox name="basic" pos="10.5 0.3 -3.9" file="MOD/main/gas station/gas station store.vox" object="entrance" />
+							<vox name="ceilling" pos="0.0 4.6 0.4" texture="14" file="MOD/main/gas station/gas station store.vox" object="roof" />
+							<vox name="basic" pos="11.0 0.3 1.8" file="MOD/main/gas station/gas station store.vox" object="bathroom front" />
+							<vox name="basic" pos="9.7 0.3 3.4" texture="7 0.5" file="MOD/main/gas station/gas station store.vox" object="bathroom side" />
+							<vox name="basic" pos="0.0 0.3 4.9" texture="7 0.5" file="MOD/main/gas station/gas station store.vox" object="wall back" />
+							<vox name="r" pos="0.0 5.0 0.1" texture="7 0.5" file="MOD/main/gas station/gas station store.vox" object="roof1" />
+						</group></group><group name="props" pos="-0.1 0.2 -0.0"><group name="blue lights" pos="0.1 4.2 6.2"><vox pos="0.0 0.0 0.1" prop="false" file="MOD/main/gas station/gas station store.vox" object="blight1" />
+							<vox pos="12.2 0.0 3.0" prop="false" file="MOD/main/gas station/gas station store.vox" object="blight2" />
+							<vox pos="10.9 0.0 6.1" rot="0 " prop="false" file="MOD/main/gas station/gas station store.vox" object="blight3" />
+							<vox pos="9.5 0.0 7.5" rot="0 " prop="false" file="MOD/main/gas station/gas station store.vox" object="blight4" />
+							<vox pos="-1.3 0.0 9.0" prop="false" file="MOD/main/gas station/gas station store.vox" object="blight5" />
+							<vox pos="-12.3 0.0 4.5" prop="false" file="MOD/main/gas station/gas station store.vox" object="blight6" />
+						</group><vox name="cash registor" pos="8.6 1.0 13.8" rot="0 180" prop="true" file="MOD/main/first stores building/store building.vox" object="cash register" />
+						<group name="displays" pos="-0.4 -0.1 10.3"><vox name="display side" pos="2.2 0.1 1.8" prop="true" file="MOD/main/gas station/gas station props.vox" object="display side" />
+							<vox name="display side" pos="6.24 0.1 -1.7" prop="true" file="MOD/main/gas station/gas station props.vox" object="display side" />
+							<vox name="display side" pos="-6.23 0.1 -1.8" rot="0 180" prop="true" file="MOD/main/gas station/gas station props.vox" object="display side" />
+							<vox name="display side" pos="-6.23 0.1 1.7" rot="0 180" prop="true" file="MOD/main/gas station/gas station props.vox" object="display side" />
+							<vox name="display" pos="2.0 0.1 -1.7" prop="true" file="MOD/main/gas station/gas station props.vox" object="display" />
+							<vox name="display" pos="-2.02 0.1 1.7" rot="0 180" prop="true" file="MOD/main/gas station/gas station props.vox" object="display" />
+							<vox name="display" pos="-2.02 0.1 -1.8" rot="0 180" prop="true" file="MOD/main/gas station/gas station props.vox" object="display" />
+						</group></group></group></group><group name="Safehouse" pos="86.99999 0.6 51.5"><group pos="-0.58398 0.0 1.0866" rot="0.0 150.0 0.0"><group name="wall" pos="-1.0 0.4 13.6" rot="0.0 0.0 0.0" prop0="texture=1 0.9"><group pos="-1.3 -0.2 -7.4"><vox pos="3.79999 1.6 0.1" rot="0.0 -270.0 90.0" texture="8 .8" prop="true" file="MOD/assets/vox/mudbrick_buildings.vox" object="plateshort" />
+							<vox pos="5.3 1.5 0.1" rot="90.0 0.0 -85.0" texture="8 .8" prop="true" file="MOD/assets/vox/mudbrick_buildings.vox" object="plateshort" />
+						</group><group pos="-7.9 -0.2 -13.6"><voxbox name="out" pos="0.22 0.09 5.818" rot="0.0 33.0 -73.0" size="1 7 1" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox name="out" pos="0.24 0.1 4.888" rot="0.0 33.0 -90.0" size="1 7 1" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox name="out" pos="0.5 0.1 5.638" rot="0.0 62.0 -90.0" size="1 12 5" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox name="out" pos="0.9 0.1 4.138" rot="0.0 104.0 -90.0" size="1 12 5" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox name="out" pos="-0.03 1.19961 4.9384" rot="21.2 108.8 -61.3" size="1 7 1" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox name="out" pos="-0.1 1.4 4.2" rot="0.0 -90.0 -57.0" size="1 7 1" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox name="out" pos="-0.1 1.4 3.3" rot="0.0 -90.0 -27.0" size="1 9 1" brush="MOD/main/abandoned places/vox/abandoned_places.vox" object="wall brush" />
+							<voxbox pos="-0.39999 0.4 0.8" rot="0.0 0.0 -90.0" size="4 1 53" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+							<voxbox pos="-0.39999 0.9 0.6" rot="0.0 0.0 -90.0" size="4 1 55" brush="MOD/assets/vox/beams.vox" object="wood-dark-4x4" offset="0 0 5" />
+							<voxbox pos="-0.41744 1.4 0.7003" rot="0.0 2.0 -90.0" size="4 1 52" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" offset="0 0 10" />
+							<voxbox pos="-0.39999 1.9 0.8" rot="0.0 2.0 -90.0" size="4 1 52" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+							<voxbox pos="-0.39999 2.4 0.7" rot="0.0 2.0 -90.0" size="4 1 53" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" offset="0 0 15" />
+							<voxbox pos="-0.39999 2.9 0.5" rot="0.0 0.0 -90.0" size="4 1 14" brush="MOD/assets/vox/beams.vox" object="wood-dark-4x4" offset="0 0 20" />
+						</group></group><group name="floor" pos="-1.0 0.0 0.1" rot="0.0 0.0 0.0" prop0="texture=1 0.9"><voxbox name="floor" pos="-3.3035 0.36293 -3.07774" rot="0.0 -181.0 90.0" size="3 1 20" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+						<voxbox name="floor" pos="-3.3035 0.76293 -3.07774" rot="0.0 -181.0 90.0" size="3 1 20" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+						<voxbox name="floor" pos="-3.3035 1.16293 -3.07774" rot="0.0 -181.0 90.0" size="3 1 20" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+						<voxbox name="floor" pos="-3.30349 1.56293 -3.07774" rot="0.0 -181.0 90.0" size="3 1 20" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+						<voxbox name="floor" pos="-3.3035 1.96293 -3.07774" rot="0.0 -181.0 90.0" size="3 1 20" brush="MOD/assets/vox/beams.vox" object="wood-light-4x4" />
+						</group></group></group></group></group></prefab>

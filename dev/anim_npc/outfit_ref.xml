@@ -1,0 +1,68 @@
+<prefab version="1.6.0">
+	<!-- (2026-11-28) DEV: the Alashyan Forces ragdoll (Ragdollmil1.xml: Standard Ragdoll + vest_mil + helmet_mil_standard)
+	     flattened into static bodies in its rest pose, each body tagged outfitref=<part>. Measured in game to fit the
+	     outfit onto the player skeleton (anim_npc). Same vox objects and offsets as the ragdoll files. -->
+	<group name="outfit reference">
+		<location tags="outfitref_origin"/>
+		<body tags="outfitref=torso" pos="0.0 0.8 0.0" dynamic="false">
+			<vox pos="0.05 0.0 0.025" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="body"/>
+			<vox pos="0.05 0.0 -0.025" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="body"/>
+		</body>
+		<body tags="outfitref=head" pos="0.0 1.5 0.0" dynamic="false">
+			<vox pos="0.05 0.0 0.0" rot="0 180 0" density="5" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="head">
+				<voxbox pos="0.1 0.1 0.1" size="1 1 1" material="plaster" color="0"/>
+				<voxbox pos="-0.1 0.1 0.1" size="1 1 1" material="plaster" color="0"/>
+				<vox pos="-0.0 0.0 0.1" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="jaw"/>
+			</vox>
+		</body>
+		<body tags="outfitref=uarm_l" pos="-0.25 1.4 0.0" dynamic="false">
+			<vox pos="-0.1 -0.3 0.0" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="Uarm_L"/>
+		</body>
+		<body tags="outfitref=larm_l" pos="-0.35 1.1 0.0" dynamic="false">
+			<vox pos="0.0 -0.4 0.025" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="larm_L"/>
+			<vox pos="0.0 -0.4 -0.025" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="larm_L"/>
+		</body>
+		<body tags="outfitref=uarm_r" pos="0.25 1.4 0.0" dynamic="false">
+			<vox pos="0.1 -0.3 0.0" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="Uarm_R"/>
+		</body>
+		<body tags="outfitref=larm_r" pos="0.35 1.1 0.0" dynamic="false">
+			<vox pos="0.0 -0.4 0.025" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="larm_R"/>
+			<vox pos="0.0 -0.4 -0.025" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="larm_R"/>
+		</body>
+		<body tags="outfitref=leg_l" pos="-0.15 0.9 0.0" dynamic="false">
+			<vox pos="0.0 -0.4 0.0" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="Leg_L"/>
+		</body>
+		<body tags="outfitref=foot_l" pos="-0.15 0.0 0.0" dynamic="false">
+			<vox pos="0.0 0.0 -0.1" rot="0 180 0" density="2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="foot_L"/>
+		</body>
+		<body tags="outfitref=leg_r" pos="0.15 0.9 0.0" dynamic="false">
+			<vox pos="0.0 -0.4 0.0" rot="0 180 0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="Leg_R"/>
+		</body>
+		<body tags="outfitref=foot_r" pos="0.15 0.0 0.0" dynamic="false">
+			<vox pos="0.0 0.0 -0.1" rot="0 180 0" density="2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="foot_R"/>
+		</body>
+		<body tags="outfitref=vest" pos="0.0 1.0 0.0" dynamic="false">
+			<vox pos="0.05 0.21 -0.14" rot="0.0 -180.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="front armor">
+				<vox pos="-0.0 0.0 -0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="back armor"/>
+				<vox pos="0.17 0.0 -0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="back armorside"/>
+				<vox pos="0.18 0.0 0.05" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="pocket"/>
+				<vox pos="-0.08 0.0 0.05" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="pocket"/>
+				<vox pos="-0.17 0.0 -0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="back armorside"/>
+				<vox pos="0.17 0.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="front armor side"/>
+				<vox pos="-0.17 0.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="front armor side"/>
+				<vox pos="-0.17 0.4 -0.1" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="strap armor3"/>
+				<vox pos="0.17 0.4 -0.1" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="strap armor3"/>
+			</vox>
+		</body>
+		<body tags="outfitref=helmet" pos="0.0 1.5 0.0" dynamic="false">
+			<vox pos="0.05 0.26 0.0" rot="0.0 -180.0 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmet_top">
+				<vox pos="0.0 -0.15 -0.134" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_back"/>
+				<vox pos="-0.15 -0.15 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_side"/>
+				<vox pos="0.15 -0.15 0.0" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_side"/>
+				<vox pos="0.1 -0.25 0.15" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_front"/>
+				<vox pos="-0.15 -0.15 0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_frontglass"/>
+				<vox pos="0.15 -0.15 0.2" file="MOD/npcs/GoreRagdolls2/SnakeyWakey's ragdoll pack/vox/gore/Alashyan Forces.vox" object="helmot_frontglass"/>
+			</vox>
+		</body>
+	</group>
+</prefab>
