@@ -110,8 +110,11 @@ local realSet = SetPlayerTransform
 function SetPlayerTransform(t, p) end -- position not applied yet this frame (stale read)
 function GetPlayerTransformWithPitch(p) return GetPlayerTransform(p) end
 function SetPlayerTransformWithPitch() end
-function FindBodies() return {} end function FindTriggers() return {} end
-function GetPlayerVelocity() return Vec() end function SetBodyTransform() end
+-- the world body, two filler bodies (2026-12-23, levels/spawn_fillers.xml), a prop and the host's own (client-side) body
+function FindBodies() return { 1, 5001, 5002, 77, -3 } end function FindTriggers() return {} end
+local realHasTag, shifted = HasTag, {}
+function HasTag(h, tag) if tag == "spawnfiller" then return h == 5001 or h == 5002 end return realHasTag and realHasTag(h, tag) or false end
+function GetPlayerVelocity() return Vec() end function SetBodyTransform(b) shifted[#shifted + 1] = b end
 -- world body (handle 1): shapes 10, 11 exist at the shift, 12 and 13 are spawned after it
 local WORLD_SHAPES = { 10, 11 }
 local LOCAL = {}
@@ -127,6 +130,7 @@ MP = true
 function IsMultiplayer() return MP end
 ShiftResyncJobs, ShiftResyncHistory = {}, {}
 ReturnToShadowVolume()
+check(table.concat(shifted, " ") == "1 77", "shift: moves the level's bodies, not the fillers nor the host's own")
 check(DistanceProgressed == 150, "shift frame with a stale position: no +200 jump")
 check(INTS["level.world_shifts"] == 1, "world shift counter published (for movers)")
 check(MARKERS[901].tags.ml_shift == "200" and MARKERS[902].tags.ml_shift == "400" and MARKERS[903].tags.ml_shift == nil,

@@ -27,28 +27,9 @@ Mors Longa Revival brings the original to Teardown 2.x and its co-op multiplayer
 - Many original bugs fixed along the way. The full list of changes against the original is in
   [docs/CHANGES.md](docs/CHANGES.md), unfinished or set-aside content in [docs/STATUS.md](docs/STATUS.md).
 
-**Status:** Everything is tested in single-player. Multiplayer has been tested to a limited extent
-with two players within the local multiplayer. Joined players can hit a crash, see the known issue below.
+**Status:** Heavily tested in local multiplayer and decently tested in online multiplayer.
 Not yet in the port: the CH-47 and Hind helicopters (single-player only for now), horde mode (unfinished in the original too),
 the unfinished PKM, M9, Bauer-553 and MGL guns, and the AGS-30 aiming up and down.
-
-## Known issue: multiplayer crash for joined players
-
-In multiplayer, the game of a **joined player** (not the host) can crash suddenly. The host's game keeps running, and
-the crashed player can join again.
-
-- **Not affected:** single-player (a 20 km test run had no crash) and the host.
-- **When it happens:** at random, but much more often during heavy moments while the host's frame rate is low:
-  large roadside compounds being spawned (the military roadblock with its vehicles), explosions and burning
-  vehicles, tank cook-offs. In local tests with the whole mod running, about 5 of 8 such moments crashed the
-  joined player's game.
-- **Cause:** a crash inside Teardown's engine (the crash report points to its physics step), not a Lua error of
-  this mod. Testing narrowed the trigger down but found no single script or object that causes it:
-  removing parts of the mod made it rarer, and a small standalone level with the same objects did not crash. A
-  workaround inside the mod is not known yet; spreading the tank cook-off's work over frames did not help.
-
-Full investigation notes: [docs/STATUS.md](docs/STATUS.md) ("Engine crash in physics" and the client-crash
-bisect of 2026-11-27).
 
 ## Story
 

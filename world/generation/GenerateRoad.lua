@@ -275,7 +275,9 @@ function ReturnToShadowVolume()
 		local bodies = FindBodies("",true)
 		for i=1, #bodies do
 			local body = bodies[i]
-			if body > 0 then
+			-- (2026-12-23) nor the empty filler bodies (levels/spawn_fillers.xml): nothing is on them, and each move is sent
+			-- to every client
+			if body > 0 and not HasTag(body, "spawnfiller") then
 				local bodyT = GetBodyTransform(body)
 				bodyT.pos[1] = bodyT.pos[1]-shiftDist
 				SetBodyTransform(body, bodyT)

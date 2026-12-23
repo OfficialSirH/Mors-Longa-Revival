@@ -111,12 +111,19 @@ function server.update(dt)
 			a10soundPlaying = false
 			a10radioConfirm = false
 			shared.a10Plane = 0
-			Delete(plane)
+			PlaneToDelete = plane -- (2026-12-10) deleted in server.tick, not here (see there)
+			plane = 0
 		end
 	end
 end
 
 function server.tick(dt)
+	-- (2026-12-10) a body deleted in server.update after any script constrained it in that physics step leaves the
+	-- engine a request on freed memory (Teardown-MCP quirks.md, "Constrain* requests wait for the physics step")
+	if PlaneToDelete then
+		Delete(PlaneToDelete)
+		PlaneToDelete = nil
+	end
 	for key, shell in ipairs(projectileHandler.shells) do
 		if shell.active then
 			ProjectileOperations(shell)

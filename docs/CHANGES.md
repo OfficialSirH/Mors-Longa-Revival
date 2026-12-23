@@ -754,3 +754,25 @@ Behaviour changes decided by the user:
   the backpack is still dropped back at the player's feet as in v1, now with an engine HUD notification
   (`player/inventory.lua`, pickup placement). In an MP game a friend with a probably full backpack "could no longer
   pick up any item" while money, perks and crates still worked. To test in-game.
+* Deletes out of server.update (2026-12-10, user OK; engine bug measured by the Teardown-MCP session: a body deleted
+  in server.update after any script constrained it in that physics step leaves the engine a Constrain* request on
+  freed memory, host crash). The supply-drop parachute (`world/parachute.lua`) and the airstrike plane
+  (`weapons/guns/Airstrike.lua`) are now deleted in server.tick, at most a frame later; the flying robot NPC
+  constrains against whatever body is under it. All other deletes already ran in server.tick. Not tested in-game.
+* Same voxels on host and clients (2026-12-23, user OK; engine bug, found by the dedicated-server session). Teardown's Spawn removes the
+  overlapping voxels of a new body or keeps them by the tag `nomerge` of an unrelated body: for the 5th spawned body, the
+  5th body of the whole scene. Players' characters have such bodies and the list differs between machines, so segments and
+  buildings had other voxels on a client (segment M5: 19 shapes). The first break of such a shape makes another number of
+  pieces there, handles part, and the client crashes ("shape is null in handlePaint" in its log). A level's own bodies come first
+  in that list on every machine, so the levels now start with 512 empty untagged bodies (`levels/spawn_fillers.xml`, in
+  level_instance, level_horde and level_tutorial; the largest spawned prefab has 484). They are made once per level load, never
+  spawned: no growth. `nodelete` keeps RemoveRoad off them, the world shift skips them (`GenerateRoad.lua`, tag `spawnfiller`).
+  After adding a prefab with hundreds of bodies: `python tools/porting/spawn_fillers.py --check`.
+  Measured in the local MP test, client joining after five such prefabs were spawned: 24 shapes with other voxels before, 0 of
+  12,638 entities after, 0 of 9,326 after 1.5 km of auto-travel with 8 shifts. Cost: 0.03 ms a frame, no measurable memory.
+  Horde and tutorial levels (2026-12-23, game 2.3.0, five big prefabs spawned, then a client joined): both load, 0 shapes with
+  other voxels (9,293 and 7,340 entities on the host); control on the horde level with the fillers deleted first: 10 shapes.
+  Crash repro on level.xml (fresh roadblock3 blown up every 6 s): client gone in round 2 without the fillers (2 of 2 runs), 8 of
+  8 rounds survived with them (2 of 2 runs).
+  Mock test in test_generateroad.lua. Not shown: that every client crash seen so far was
+  this one (docs/STATUS.md); crashes of the host are another matter.
