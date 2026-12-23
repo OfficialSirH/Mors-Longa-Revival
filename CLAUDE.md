@@ -36,7 +36,8 @@ Read next:
 * **Don't claim causes you haven't verified.** Ask, or gather data first (readouts, mock tests, overlays). Say
   "original-mod bug" only after checking the `original` branch (9dde6dd).
 * Ask before changing original behaviour or balance; list such changes in docs/CHANGES.md.
-* Git: work on branch **`revival`**; changes are left **uncommitted** – the user commits and pushes (SSH remote).
+* Git: work on branch **`main`** (since 2026-12-23; `revival` is merged into it); changes are left
+  **uncommitted** – the user commits and pushes (SSH remote).
 * Never delete files in the user's folder without asking.
 
 ## Environment (gotchas, details in docs/ENGINE.md "Workflow")

@@ -6,7 +6,7 @@ Marks: **[verified in-game]**, **[official source]**, **[unverified]**.
 ## Sources
 | What | Windows path |
 |---|---|
-| Repo (branch `revival` = the port; `original` = untouched Workshop copy; `main`) | `C:\Projects\Mors Longa` |
+| Repo (branch `main` = the port, since 2026-12-23; `revival` = its old branch, merged; `original` = untouched Workshop copy) | `C:\Projects\Mors Longa` |
 | Teardown install | `C:\Program Files (x86)\Steam\steamapps\common\Teardown` |
 | Subscribed Workshop mods | `C:\Program Files (x86)\Steam\steamapps\workshop\content\1167630` |
 | Local mods the game loads | `%USERPROFILE%\Documents\Teardown\mods` (repo linked in as "Mors Longa Revival") |
