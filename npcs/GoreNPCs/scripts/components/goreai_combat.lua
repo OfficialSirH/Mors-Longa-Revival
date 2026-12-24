@@ -314,7 +314,10 @@ function npc_init_gun_entity(npc)
 
 
     --> Spawn Gun
-    local entities = Spawn(LootsPath .. npc.Gun.gun_path, Transform(npc.torsoPos))
+    -- (2026-12-25) in the right hand, where npc_hold_gun keeps it. Was Transform(npc.torsoPos), but torsoPos is first set
+    -- by tick_npcs, after this: nil = the level's origin (same in the original), and ConstrainPosition then pulled the gun
+    -- across the level to its npc in 10 to 27 steps, at up to 30 m/s per metre of distance.
+    local entities = Spawn(LootsPath .. npc.Gun.gun_path, Transform(npc_get_hand_pos(npc.hands.right)))
     for index, entity in ipairs(entities) do
         if GetEntityType(entity) == "body" then
             npc.Gun.body = entity
