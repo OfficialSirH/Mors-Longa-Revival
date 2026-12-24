@@ -776,3 +776,10 @@ Behaviour changes decided by the user:
   8 rounds survived with them (2 of 2 runs).
   Mock test in test_generateroad.lua. Not shown: that every client crash seen so far was
   this one (docs/STATUS.md); crashes of the host are another matter.
+* NPC guns appear in the hand (2026-12-25, user request; original-mod bug, same in 9dde6dd): `npc_init_gun_entity`
+  (`goreai_combat.lua`) spawned each gun at `npc.torsoPos`, which `tick_npcs` sets only after the npc is made. `Transform(nil)`
+  is the level's origin, so `npc_hold_gun`'s ConstrainPosition pulled every new gun across the level to its npc, at up to
+  30 m/s per metre of distance. The gun is now spawned at the right hand (`npc_get_hand_pos`), where it is held anyway.
+  Measured on the dedicated-server project's host (`levels/level.xml` with these scripts), 15 NPCs 40 to 350 m from the
+  origin: top gun speed 1,187 to 10,578 m/s before, 6 to 21 m/s after; in the hand after 10 to 27 steps before, 1 to 3 after.
+  Mock test `test_npcgun.lua`. **[unverified]** in the game itself.
