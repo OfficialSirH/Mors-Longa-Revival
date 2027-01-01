@@ -40,9 +40,7 @@ function server.tick()
 			--DebugPrint('orig chance: '..chance.." | luck: "..luck.." | new chance : "..newChance)
 			if math.random() < newChance or HasTag(Location, "AlwaysSpawn") then
 				local Type = "civFood"
-				if HasTag(Location,'type')then
-					Type = GetTagValue(Location, "type")
-				elseif HasTag(Location,'Type')then
+				if HasTag(Location,'Type')then -- (2027-01-01) every marker spells it "Type" now
 					Type = GetTagValue(Location, "Type")
 				end
 

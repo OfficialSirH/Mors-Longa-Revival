@@ -56,9 +56,7 @@ end
 
 function client.init()
 	Init_Settings()
-
-	FlatKeybinds = {}
-	flattenSettingsTable(Settings.keybinds,FlatKeybinds)
+	InitFlatKeybinds()
 
 	Colors = {
 		red = Vec(1,0,0),
@@ -175,4 +173,14 @@ function draw_trigger_title(trigger)
 		UiText(Desc)
 
 	end
+end
+
+function InitFlatKeybinds()
+	FlatKeybinds = {}
+	flattenSettingsTable(Settings.keybinds,FlatKeybinds)
+end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function client.handleCommand(cmd)
+	if RestoreAfterQuickload(cmd) then InitFlatKeybinds() end
 end

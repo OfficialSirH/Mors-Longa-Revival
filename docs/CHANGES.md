@@ -19,8 +19,8 @@ Bugs fixed (all present in the original Workshop mod):
 * Sounds pointing at files that never existed (found from MP log errors, 2026-11-15, user OK):
   * NPC gunfire: guns tagged `gun=g17` (pistols, 79 gun prefabs) and `gun=m4` (MK36 rifles, 31) built
     `MOD/assets/snd/g17.ogg` / `m4.ogg`, so those NPCs shot silently. Now `assets/snd/Weapons/g17/g17.ogg` +
-    `g17dist.ogg` and `Weapons/m4a1/m4a1_0.ogg` (`GOREAI_GUN_SHOT` / `GOREAI_GUN_DIST` in `goreai_combat.lua`); m4
-    has no distant sound, as before. Distant sounds still missing for m870, mp43, vector, vgo (close shot plays).
+    `g17dist.ogg` and `Weapons/m4a1/m4a1_0.ogg` (`GOREAI_GUN_SHOT` / `GOREAI_GUN_DIST` in `goreai_combat.lua`). Distant
+    sounds of m4, m870, mp43 and vector: 2027-01-01, end of this file.
   * NPC voice / distant-rifle sets trimmed to the files that exist (`goreai_sounds.lua`): English death voices 1-8
     (the list said 12, a third of deaths were silent), `rifle_dist_far_6` dropped (1 in 6 silent).
   * Removed without a change in what you hear (they never played): the player hit sound `hit_0.ogg`
@@ -785,3 +785,53 @@ Behaviour changes decided by the user:
   **[verified in-game]** 2026-12-25 with a probe on the game's own test host, two runs each: every gun first seen 0.3 to 0.6 m
   from the origin and up to 11,118 m/s before; within 1.1 m of where it is a second later and at most 17 m/s after.
   Mock test `test_npcgun.lua`.
+* Distant shots of NPC guns (2027-01-01, user request; original-mod bug): `<gun tag>dist.ogg` never existed for m4, vector, m870
+  and mp43, so those guns lacked the layer that plays at the player's place from 10 m on. They borrow sounds the mod has
+  (`GOREAI_GUN_DIST` in `goreai_combat.lua`): m4 `scardist.ogg` (also 5.56), vector `ppshdist.ogg` (`vector.ogg` and `ppsh.ogg`
+  are the same file already), the shotguns `shotgun_dist_far_1` / `_2.ogg`. vgo (the MGL, shelved) the distant
+  launcher shot `RPG_fire_npc_dist_0.ogg`. Not heard in-game yet.
+* Paths to missing files (2027-01-01, user request): the spawn menu's "Bug" (`spawn.txt`); the sign's brush in
+  `levels/main_christmas.xml`; horde waves UMWave_1 to 3 named `Ragdollum3` / `Ragdollumofficer3`, which are not in
+  `enemies/um` → `Ragdollum2` / `Ragdollumofficer2`, so each wave has its full number of enemies. The horde level's start marker
+  also named `Waves/MC_3.xml`, which never loaded: taken out (`MCWave_3.xml` there would put wave 3's enemies in the level from the start).
+* Quick save and load in single player (2027-01-01, user request): a quick load gives scripts their globals back as plain data,
+  without metatables, and `Settings`, `config`, `FeetData` and the NPCs' `navigation` read the registry through one. After it
+  the NPC manager raised an error every frame, the clock stood still and every unset key counted as held (the driver left the seat).
+  `RestoreAfterQuickload` (`lib/Settings.lua`), called from `server.handleCommand` / `client.handleCommand`, makes them again in every
+  script that uses them; the plain `handleCommand` in `gunfunctions.lua` was never called in v2. NPCs go on as they were.
+  Measured on the dedicated-server project's host (`levels/level.xml`, quick load 7 s in): 634 script errors in 4 s before, none after.
+  The shop's parking spot and the AS350 are covered by the mock test only. Not tried in Teardown itself. Mock test `test_quickload.lua`.
+* One spelling of the `Type` tag (2027-01-01, user request): `RandomEnemy.lua` asks for `Type`, but the UM enemies of segment M7
+  and `EnemyPurSpawn.xml` had `type=um`; they, every `RandomLoot` marker and the scripts in `militarybase1.xml` say `Type` now, and the
+  readers look for that alone. Tag names are case-sensitive, so those six markers of M7 (of 50) gave no enemy before. A visit keeps 4 to 6
+  markers at random: on average 4.4 to 4.5 enemies before (now and then only 1 to 3), 4.9 to 5.0 now, never fewer than 4. Measured over
+  400 spawns of the segment's markers on the dedicated-server project's host and 500 in the mock (`test_spawnmarkers.lua`); not in
+  Teardown itself. (`type` on joints is the game's own attribute, not a tag.) The roadblock loop in `RandomBuilding.lua` read the type
+  from a variable that is not set there.
+* Finished scripts are removed (2027-01-01, user request): burning debris (`world/Debri.lua`, ten per wrecked car), vehicle crews
+  (both `fakegore.lua`) and rockets (`grenade.lua`) queue themselves with `ScriptSelfDeleteAfter` (`lib/ScriptSelfDelete.lua`) once
+  they are done, rockets 10 s later for their sound. Scripts that never end by themselves, such as the game's `fx.lua` on tanks, go when
+  everything spawned with them is gone: `world/generation/SpawnedScripts.lua`, until now only for road segments, also for
+  vehicles, enemy vehicles, buildings and roadblocks. The tutorial and horde levels have
+  `masterScriptRemover.lua` too. Test: `test_scriptremoval.lua`.
+  Measured on the dedicated-server project's host (horde level, 10 debris, 5 rockets, 5 MGL grenades and 4 enemy cars spawned, the cars
+  cleared away later): 79 scripts at the start, 112 after the spawns and still 112 at the end before; 80, 113 and 81 now.
+  A drive of 17 minutes (39 km, auto travel, one run each): docs/PERFORMANCE.md "Long drive". Nothing measured in Teardown itself.
+* MGL brought to v2 (2027-01-01, user request; still shelved, docs/STATUS.md): `MGL.lua` and `MGLgrenade.lua` are split into server and
+  client like the other guns, tool id `gun-mgl` as the inventory has it, rounds counted in the inventory's item. Differences from v1:
+  six rounds in place of 60, shrapnel hurts any player, other players hear the shot.
+  On the same host: three clicks are three grenades (6 rounds to 3), each explodes where it lands, its script goes afterwards.
+* More names without a file (2027-01-01, found on the long drive; all original-mod):
+  * Dropped ammo of bosses (`goreai_bosses.lua`): "Ammo 5.56", "Ammo 7.62x54R" and "Ammo 12GA" are now `5.56 FMJ`, `7.62x54R FMJ` and
+    `12GA BS`, what soldiers with the same guns drop. Same names in `lib/Config.lua`; there "Gun MK36(C) MILITARY" is `MILITARY1`.
+  * `food28` is out of the food that NPCs drop (`goreai_health.lua`); the other ten stay equally likely.
+  * `military20.xml`, twice in `VehicleDD4.xml`: `Gun N4A1 MILITARY1.xml`, a guess at which gun it was. Two more guns lie there.
+  * Building `constructionCivillian8.xml`: 10 ceiling and 3 wall lamps, made from the models in `assets/industrial/lamps.vox` with the light
+    of segment M5's lamps, in a warmer colour. New: `assets/industrial/lamp-ceiling-fixed.xml`, `lamp-wall-fluorecent-short.xml`.
+  * `VehicleM25.xml` names its truck where it is now (ZIL-131 with the ZU-23), so the truck appears among its soldiers and loot.
+  * `RandomVehicle.lua` picks again when it gets S3, which was never finished; before, no vehicle appeared.
+  * T-34-85: material "weakmetal" does not exist, 15 small parts are `metal` now.
+  * GAZ-24 (`EVF.lua`): its door beep and hood lift sounds never shipped and nothing turns them on; they are loaded only if there.
+  * `constructionCivSpecial1.xml`: an instance that named a folder is out; it never gave anything.
+  * Left: the place tool's model (`vox/placer.vox`); the mod has none. Names in files that nothing loads were not looked at.
+  Each was spawned on the dedicated-server project's host, with nothing missing. Not seen in Teardown itself.

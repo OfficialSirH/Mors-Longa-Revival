@@ -84,8 +84,8 @@
 			</rig>
 		</vehicle>
 		<group name="Loot" pos="0.0 1.7 1.8">
-			<location tags="RandomLoot chance=15 type=civGeneral" pos="0.1 0.1 0.0"/>
-			<location tags="RandomLoot chance=15 type=civGeneral" pos="0.1 0.1 0.0"/>
+			<location tags="RandomLoot chance=15 Type=civGeneral" pos="0.1 0.1 0.0"/>
+			<location tags="RandomLoot chance=15 Type=civGeneral" pos="0.1 0.1 0.0"/>
 		</group>
 	</group>
 </prefab>

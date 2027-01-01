@@ -20,3 +20,11 @@ function ScriptSelfDelete()
 	SetString("level.script_remover.queue." .. n .. ".label", DL_LABEL or GCP_LABEL or SSD_LABEL or "script")
 	SetInt("level.script_remover.queue.count", n)
 end
+
+-- (2027-01-01) The same after a pause, for a script whose last ClientCall or sound must still get out: a ClientCall
+-- from a script deleted in the same tick is lost. Call it every server tick once the script is finished; `ticks` is how
+-- many of them to wait. A plain counter, so it goes on after a quick load.
+function ScriptSelfDeleteAfter(ticks)
+	ScriptDoneTicks = (ScriptDoneTicks or 0) + 1
+	if ScriptDoneTicks > ticks then ScriptSelfDelete() end
+end

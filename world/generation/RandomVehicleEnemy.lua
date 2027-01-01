@@ -3,6 +3,7 @@ DL_LABEL = "RandomVehicleEnemy"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
 #include "SpawnSlot.lua" -- (2026-11-27) MarkerTransform: markers stay put in a world shift
+#include "SpawnedScripts.lua"
 -- (v2) server: timed enemy/civilian/refugee/helicopter vehicle spawns.
 -- Debug menu: ui/ConfigMenu.lua writes level.debug.vehicle_event (+ _x/_y/_z); handled in HandleDebugVehicleEvent.
 --[[
@@ -70,6 +71,7 @@ end
 
 
 function server.tick(dt)
+	TickSegmentScripts() -- (2027-01-01) scripts of vehicles that are gone (SpawnedScripts.lua)
 	DayPhase = GetString("level.dayphase")
 	HandleDebugVehicleEvent() -- (v2) debug menu buttons work even with spawning disabled / peaceful
 	local offList = "," .. GetString("level.debug.off") .. "," -- (DEBUG crash bisect, SpawnSlot.lua DebugOff)
@@ -293,6 +295,7 @@ end
 -- behind the deletion line whenever the rearmost player is past x ~ -45, and the continuous sweep deleted them
 -- within a second (user: debug vehicle events "just don't appear"); v1's cleanup ran only after a new segment.
 function addSpawnedVehicleXMLToRegistry(entities, xml)
+	RegisterSegmentScripts(entities, "enemyvehicle")
 	local stamp = string.format("%.2f", GetTime())
 	for _, e in ipairs(entities) do
 		local kind = GetEntityType(e)

@@ -273,7 +273,7 @@
 				<group name="Hidden Loot">
 					<instance pos=".2 5.4 -5.3" file="MOD/prefabs/spawns/loots/HiddenMiliLootSpawn.xml"/>
 					<instance pos=".2 6.3 2.4" file="MOD/prefabs/spawns/loots/HiddenMiliLootSpawn.xml"/>
-					<location tags="RandomLoot chance=50 type=civWeapon" pos="-3.4 .4 2.2"/>
+					<location tags="RandomLoot chance=50 Type=civWeapon" pos="-3.4 .4 2.2"/>
 				</group>
 				<group name="Display Food Loot">
 					<group name="shelf" pos="3.8 .7 3">

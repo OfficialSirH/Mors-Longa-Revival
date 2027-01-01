@@ -1191,11 +1191,11 @@
 			</group>
 			<group name="Pur" pos="0.0 0.0 0.0">
 				<instance pos="23.8 0.7 -33.8" rot="0.0 80.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
-				<instance tags="RandomRagdoll type=um chance=75" pos="-1.1 0.7 -33.0" rot="0.0 120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
-				<instance tags="RandomRagdoll type=um chance=75" pos="8.5 0.7 -37.1" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
-				<instance tags="RandomRagdoll type=um chance=75" pos="-18.1 0.7 -32.4" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
-				<instance tags="RandomRagdoll type=um chance=75" pos="-14.0 0.7 -37.2" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
-				<instance tags="RandomRagdoll type=um chance=75" pos="-15.7 0.7 -41.2" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
+				<instance tags="RandomRagdoll Type=um chance=75" pos="-1.1 0.7 -33.0" rot="0.0 120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
+				<instance tags="RandomRagdoll Type=um chance=75" pos="8.5 0.7 -37.1" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
+				<instance tags="RandomRagdoll Type=um chance=75" pos="-18.1 0.7 -32.4" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
+				<instance tags="RandomRagdoll Type=um chance=75" pos="-14.0 0.7 -37.2" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
+				<instance tags="RandomRagdoll Type=um chance=75" pos="-15.7 0.7 -41.2" rot="0.0 -120.0 0.0" file="MOD/prefabs/spawns/enemies/EnemyPurSpawn.xml"/>
 			</group>
 		</group>
 		<location tags="special=um_base"/>

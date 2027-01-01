@@ -26,6 +26,9 @@
             end
         end
 
+    (v2) Shorter: call RestoreAfterQuickload(cmd) from server.handleCommand and / or client.handleCommand, for
+    each half that uses Settings or config.
+
 --]]
 --============================================================================
 
@@ -268,4 +271,15 @@ function GetKeybindString(setting_keybind)
 
     return table.concat(kbs, " + ")
 
+end
+
+-- (2027-01-01) A quick load gives a script its globals back as plain data, without metatables. Settings and config
+-- (util.structured_table) read the registry through their metatable, so afterwards every field of them was nil: script
+-- errors, the clock stood still, unset keys counted as held. Call this from handleCommand of every half that has them.
+-- Returns true when the command was a quick load.
+function RestoreAfterQuickload(cmd)
+    if string.match(cmd or "", "^%S+") ~= "quickload" then return false end
+    if Settings then Init_Settings() end
+    if config and init_config then init_config() end
+    return true
 end

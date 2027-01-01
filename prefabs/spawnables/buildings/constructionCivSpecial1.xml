@@ -821,7 +821,6 @@
 						</group>
 					</script>
 				</group>
-				<instance file="MOD/prefabs/spawns/enemies"/>
 			</group>
 		</group>
 		<instance pos="-1.50001 0.5 13.00005" rot="0.0 0.0 0.0" file="MOD/main/abandoned places/MCLockelles/assets/trashcan-big.xml"/>

@@ -19,7 +19,7 @@
 			<vox pos="1.62767 3.41994 -7.13909" rot="-7.4 -70.1 2.5" file="MOD/assets/vox/tree-pine-small.vox" object="Hat"/>
 			<vox pos="0.04308 2.49076 -4.61284" rot="-12.0 10.0 3.0" file="MOD/assets/vox/tree-pine-small.vox" object="Hat"/>
 			<vox pos="1.51617 2.31483 -3.76273" rot="-51.4 0.0 3.3" file="MOD/assets/vox/tree-pine-small.vox" object="Hat"/>
-			<voxbox pos="-2.44349 0.1 -1.24997" rot="0.0 -89.0 0.0" size="21 6 1" brush="LEVEL/terrain/ground_building_assets_highway.vox" object="shop sign" offset="-2.0 0.0 1.0">
+			<voxbox pos="-2.44349 0.1 -1.24997" rot="0.0 -89.0 0.0" size="21 6 1" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="shop sign" offset="-2.0 0.0 1.0">
 				<vox pos="1.05057 0.18 -0.02516" rot="0.0 179.0 0.0" file="MOD/assets/vox/tree-pine-small.vox" object="holiday text" scale="0.15"/>
 			</voxbox>
 			<vox pos="-3.5 0.2 -0.2" rot="0.0 0.0 0.0" file="MOD/assets/vox/supply_boxes.vox" object="military_large">

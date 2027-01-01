@@ -1173,12 +1173,12 @@ SpawnGuns = {
 
     N870 = {
         gun = "MOD/prefabs/spawnables/loots/Gun N870.xml",
-        mag = "MOD/prefabs/spawnables/loots/Ammo 12GA.xml",
+        mag = "MOD/prefabs/spawnables/loots/Ammo 12GA BS.xml",
     },
 
     Medvedev = {
         gun = "MOD/prefabs/spawnables/loots/Gun Medvedev SNIPER SUPPRESSED MILITARY.xml",
-        mag = "MOD/prefabs/spawnables/loots/Ammo 7.62x54R.xml",
+        mag = "MOD/prefabs/spawnables/loots/Ammo 7.62x54R FMJ.xml",
     },
 
     RPG = {
@@ -1247,9 +1247,9 @@ Loot_Prefabs = {
             "MOD/prefabs/spawnables/loots/Gun Medvedev SUPPRESSED.xml",
             "MOD/prefabs/spawnables/loots/Gun Medvedev.xml",
             "MOD/prefabs/spawnables/loots/Gun MGL.xml",
-            "MOD/prefabs/spawnables/loots/Gun MK36 MILITARY.xml",
+            "MOD/prefabs/spawnables/loots/Gun MK36 MILITARY1.xml",
             "MOD/prefabs/spawnables/loots/Gun MK36.xml",
-            "MOD/prefabs/spawnables/loots/Gun MK36C MILITARY.xml",
+            "MOD/prefabs/spawnables/loots/Gun MK36C MILITARY1.xml",
             "MOD/prefabs/spawnables/loots/Gun MK36C.xml",
             "MOD/prefabs/spawnables/loots/Gun Mudafie.xml",
             "MOD/prefabs/spawnables/loots/Gun Offensive's N4A1.xml",

@@ -10,13 +10,21 @@ NPC_AIM_SWAY_DIST_MAX = 70 -- Clamp the upper part of the full range. --todo use
 
 -- (2026-11-15, user OK) NPC gun sounds are "MOD/assets/snd/<gun tag>.ogg" / "<gun tag>dist.ogg". For the tags
 -- g17 (pistols, 79 gun prefabs) and m4 (MK36 rifles, 31) those files never existed, so those NPCs shot silently
--- (original-mod bug). These point them at the mod's own sounds; m4 has no distant sound (stays as before).
+-- (original-mod bug). These point them at the mod's own sounds.
+-- (2027-01-01) Guns whose "<gun tag>dist.ogg" never existed borrow the nearest distant shot the mod has: m4 the SCAR's
+-- (5.56 rifle), vector the PPSh's (its close shot is the PPSh's file already), the shotguns the far layer of their class.
+-- vgo (the MGL, shelved) the distant launcher shot.
 GOREAI_GUN_SHOT = {
     g17 = "MOD/assets/snd/Weapons/g17/g17.ogg",
     m4  = "MOD/assets/snd/Weapons/m4a1/m4a1_0.ogg",
 }
 GOREAI_GUN_DIST = {
     g17 = "MOD/assets/snd/Weapons/g17/g17dist.ogg",
+    m4     = "MOD/assets/snd/scardist.ogg",
+    vector = "MOD/assets/snd/ppshdist.ogg",
+    m870   = "MOD/npcs/GoreNPCs/snd/gun_dist_sounds/shotgun_dist_far_1.ogg",
+    mp43   = "MOD/npcs/GoreNPCs/snd/gun_dist_sounds/shotgun_dist_far_2.ogg",
+    vgo    = "MOD/assets/snd/Weapons/rpg/RPG_fire_npc_dist_0.ogg",
 }
 
 NPC_AIM_SPREAD_SHOTGUN = 0.2 -- Shotgun barrel spread.

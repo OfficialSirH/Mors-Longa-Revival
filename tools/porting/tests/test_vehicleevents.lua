@@ -27,6 +27,10 @@ env.RandomSpreadPercent = function(x) return x end
 env.TimerCreateSeconds = function(s) return { time = s, rpm = s } end
 env.server, env.client = {}, {}
 
+do -- (2027-01-01) the scripts of vehicles that are gone
+	local lib = assert(loadstring((io.open("world/generation/SpawnedScripts.lua", "rb"):read("*a"):gsub("\r", ""))))
+	setfenv(lib, env) lib()
+end
 local src = io.open("world/generation/RandomVehicleEnemy.lua", "rb"):read("*a"):gsub("\r", "")
 src = src:gsub("([^\n]*)", function(l) if l:match("^%s*#") then return "" end return l end)
 local chunk = assert(loadstring(src, "RandomVehicleEnemy.lua"))

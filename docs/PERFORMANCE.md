@@ -600,3 +600,19 @@ Phase 5 step 4 (2026-11-14/15). How generation and NPCs work otherwise: [SYSTEMS
   level (20,000 lines: +22 MB host, +19 MB client, measured) and is sent to every client. Fine while hunting the
   crash; remove with `add_delete_log.py --remove` afterwards.
 
+## Long drive (2027-01-01)
+
+The mod before and after finished scripts are removed (docs/CHANGES.md "Finished scripts are removed"), 17 minutes of auto travel (39 km,
+40 m/s, one player) on the dedicated-server project's host, both at the same time on one machine. One run each, and what spawns differs
+between them, so single rows vary; not measured in Teardown itself, whose step times are others.
+
+| Minutes | Scripts before | Scripts now | Step before | Step now |
+|---|---|---|---|---|
+| start | 115 | 116 | | |
+| 6 | 480 | 159 | 31 ms | 24 ms |
+| 10 | 658 | 155 | 30 ms | 24 ms |
+| 14 | 923 | 189 | 44 ms | 34 ms |
+| 17 | 1152 | 197 | 44 ms | 29 ms |
+
+Steps are averages over the two minutes from there, the last over what was left. Memory of the whole program at the end: 1445 MB before, 1085 MB now (about 620 to 660 MB
+after loading). It still grows, and so do the joints in the level (about 440 to 1190, before and now alike): cause not looked into.

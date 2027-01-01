@@ -578,3 +578,6 @@ function checkPlaceable(CurrentModelIndex)
 	return GetBool("savegame.mod.infiniteMaterials") or (hasrubber and hassteel and haskevlar and hasscrap and hasdriftwood and hasexplosive)
 
 end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function client.handleCommand(cmd) RestoreAfterQuickload(cmd) end

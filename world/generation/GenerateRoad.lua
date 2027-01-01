@@ -18,6 +18,7 @@ GCP_LABEL = "generateroad"
 #include "SegmentPieces.lua"
 #include "SegmentFileChunks.lua"
 #include "SpawnSlot.lua"
+#include "SpawnedScripts.lua"
 ]]
 
 -- #include "GenerateRoad_Reuse.lua"
@@ -448,45 +449,6 @@ function TeleportPlayerBehind(p, leaderPos, slot)
 	if GetBool('Level.Debug') then DebugPrint(GetTime().." straggler "..p.." teleported behind the leader") end
 end
 
---- (v2 perf 2026-11-07) Scripts that come with a road segment (vehicles, doors, shops, rotating props, ...) kept
---- running after RemoveRoad deleted the segment behind the players (scripts 106 → 219 in 5 km). Remember each
---- segment's scripts and world objects (from Spawn's result); once none of its bodies / shapes / vehicles / triggers
---- is left, delete its scripts. Works however the scripts are nested in the prefab xml.
-SegmentGroups = {}
-function RegisterSegmentScripts(entities, name)
-	local group = { scripts = {}, anchors = {}, name = name }   -- name: crash breadcrumb (lib/DeleteLog.lua), 2026-11-20
-	for _, e in ipairs(entities or {}) do
-		local t = GetEntityType(e)
-		if t == "script" then
-			group.scripts[#group.scripts + 1] = e
-		elseif t == "body" or t == "shape" or t == "vehicle" or t == "trigger" then
-			group.anchors[#group.anchors + 1] = e
-		end
-	end
-	if #group.scripts > 0 and #group.anchors > 0 then SegmentGroups[#SegmentGroups + 1] = group end
-end
-
-function TickSegmentScripts()
-	if GetTime() < (SegmentGroupsNext or 0) then return end
-	SegmentGroupsNext = GetTime() + 1
-	for i = #SegmentGroups, 1, -1 do
-		local group = SegmentGroups[i]
-		local alive = false
-		for _, a in ipairs(group.anchors) do
-			if IsHandleValid(a) then alive = true break end
-		end
-		if not alive then
-			if DeleteLogNote then -- (2026-11-20) crash breadcrumb: which segment's scripts go now
-				DeleteLogNote("SEGSCRIPTS-" .. tostring(group.name or "?") .. "-" .. #group.scripts .. "-" .. tostring(group.scripts[1]))
-			end
-			for _, s in ipairs(group.scripts) do
-				if IsHandleValid(s) then Delete(s) end
-			end
-			table.remove(SegmentGroups, i)
-		end
-	end
-end
-
 -- (2026-11-14, performance) Roadside decor: in most segments ~3300 of ~3400 shapes are bushes and rocks, and Spawn()
 -- builds a prefab in one frame, so a segment spawn froze the game for seconds. tools/porting/split_decor.py moved the
 -- decor into its own prefabs (DecorParts.lua); they are spawned one per tick after their segment, at its transform.
@@ -818,3 +780,6 @@ end
 function client.tick(dt)
 	ClientDecorTick()
 end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function client.handleCommand(cmd) RestoreAfterQuickload(cmd) end

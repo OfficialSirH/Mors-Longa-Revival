@@ -217,23 +217,10 @@ function check_script_exists()
 end
 
 
--- (v2) no handleCommand/quickload in v2; handle_quickload below is unused.
-
-function handle_quickload(cmd)
-	for _, word in ipairs(splitString(cmd, " ")) do
-		if word == "quickload" then
-
-			-- Clear existing npc data so main script can reinitialize them.
-
-			SetInt("level.gore_id", 1)
-
-			for index, torso in ipairs(FindBodies("Torso", false)) do
-				RemoveTag(torso, "npc_initialized")
-			end
-
-			server.init()
-
-		end
-		break
+-- (2027-01-01) After a quick load the npcs go on as they were (v1 initialized them all anew), but npc.navigation reads the
+-- registry through a metatable, which a quick load does not keep: make it again.
+function server.handleCommand(cmd)
+	if string.match(cmd or "", "^%S+") == "quickload" and npc then
+		npc.navigation = util.structured_table("level.goreai.nav_api." .. ID, get_npc_api_nav_table())
 	end
 end

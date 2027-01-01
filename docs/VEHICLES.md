@@ -308,7 +308,7 @@ gunner places ("AVF"); the Kornet / AGS-30 tripods are no longer vehicles (gun e
     | AAF Pickup Truck technical (+ roadblock3 / dev/levels/test.xml copies) | `technicals/technical_dshk.lua` | DShK 12.7 mm | gunner standing, rear of the bed |
     | Hummer With 50 Cal (VehicleM1); Willys in VehicleM7 | `Weaponised vehicles/Willys Jeep 50 Cal.lua` | M2 | gunner standing: centre console, head out of the roof ring / behind the rear bench |
     | Van Modified | `Weaponised vehicles/cars/Van PKM.lua` | PKM (`MountedGunSightAt = 1`) | gunner on the cargo floor, facing left |
-    | AAF Pickup Truck ZU-23 (VehicleM24; VehicleM25 points at a missing path, original-mod); AAF Truck Technical (ZIL) | `technicals/ZSU-23-2.lua` | ZU-23-2, twin 23 mm | gunner seated on the mount |
+    | AAF Pickup Truck ZU-23 (VehicleM24; VehicleM25's path mended 2027-01-01); AAF Truck Technical (ZIL) | `technicals/ZSU-23-2.lua` | ZU-23-2, twin 23 mm | gunner seated on the mount |
     | BMP-1, BMP-1P | `bmp/BMP-1.lua` | 73 mm 2A28; 1P: 9M133 launcher on X | gunner seated in the turret |
     | BMP-2 | `bmp/BMP-2.lua` | 30 mm 2A42, coax, 9M133M-2 launcher on X | gunner seated in the turret |
     | BMP-3 | `bmp/2A70.lua` | 100 mm (incl. 3UBK10-3 gun-launched missile), coax | gunner seated in the turret |

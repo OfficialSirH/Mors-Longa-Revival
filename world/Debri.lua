@@ -1,6 +1,7 @@
 #version 2
 DL_LABEL = "Debri"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../lib/DeleteLog.lua"
+#include "../lib/ScriptSelfDelete.lua"
 #include "script/include/player.lua"
 -- (v2) server: burning debris thrown from wrecked cars, explodes after a while.
 function server.init()
@@ -11,6 +12,7 @@ function server.init()
 end
 
 function server.tick()
+	if done then ScriptSelfDeleteAfter(60) return end -- (2027-01-01) burnt out: the script goes, the slag stays
 	body = FindBody("debri")
 	if not yeeeeeeeeted then
 		local pos = Vec(0,0,0)
@@ -30,7 +32,6 @@ function server.tick()
 	if tim > B and not done then
 		Explosion(BodyTrans.pos, 1)
 		done = true
-		server.tick = GetTime -- (2026-12-03) finished: an empty engine call instead of a FindBody every frame
 	end
 end
 

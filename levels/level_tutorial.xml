@@ -82,6 +82,7 @@
 				<script file="MOD/game/Tutorial/tutEnding.lua"/>
 				<script file="MOD/game/Tutorial/tutHURTWARN.lua"/>
 				<script file="MOD/world/generation/RandomEnemy.lua"/>
+				<script file="MOD/lib/masterScriptRemover.lua"/>
 			</group>
 			<group name="scene" pos="18.3 0.1 -52.4" prop0="tags=unbreakable">
 				<voxbox pos="-19.2 0.0 28.8" rot="0.0 0.0 0.0" size="496 32 16" brush="MOD/assets/vox/airbasevox/airbase_hesco.vox" object="2"/>

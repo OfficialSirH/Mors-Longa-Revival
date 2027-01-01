@@ -96,3 +96,6 @@ end
 function client.permadeathWipe()
 	SetInt("savegame.mod.player.money", 0)
 end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function server.handleCommand(cmd) RestoreAfterQuickload(cmd) end

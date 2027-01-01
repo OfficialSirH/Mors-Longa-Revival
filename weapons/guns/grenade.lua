@@ -1,6 +1,7 @@
 #version 2
 DL_LABEL = "grenade"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
+#include "../../lib/ScriptSelfDelete.lua"
 #include "script/include/player.lua"
 -- (v2) server: RPG-7 rocket (player RPG and NPC RPGs): thrust, fuse, explosion, fire; proximity fuse for ANY player.
 globalConfig = {
@@ -678,7 +679,9 @@ end
 -- every tick, a ray from the previous position along the previous flight direction (as far as the rocket could have
 -- flown) finds what it ran into, even if physics already bounced it back; that arms the warhead and detonates.
 local RocketTickV1 = server.tick
+ROCKET_DONE_TICKS = 600 -- (2027-01-01) the script goes 10 s after the rocket: its explosion sound and burst end first
 function server.tick(dt)
+  if exploded or primetimer > 10 or not IsHandleValid(body) then return ScriptSelfDeleteAfter(ROCKET_DONE_TICKS) end
   if not exploded and body and IsHandleValid(body) then
     if RocketLastPos and RocketLastSpeed > 10 then
       for index, shape in ipairs(shapes) do QueryRejectShape(shape) end

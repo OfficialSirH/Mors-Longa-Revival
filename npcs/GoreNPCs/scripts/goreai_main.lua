@@ -368,3 +368,30 @@ function tick_cleanup_leaks()
     NPCS_TO_DELETE = {}
     if spallHandler then spallHandler.shells = {} end
 end
+
+
+------------------------------------------------------------------
+-- Quick load
+------------------------------------------------------------------
+
+-- (2027-01-01) A quick load keeps the npcs, but everything that reads the registry through a metatable comes back as an
+-- empty table (lib/Settings.lua RestoreAfterQuickload): config, Settings, FeetData and each npc's navigation.
+function GoreAI_RestoreAfterQuickload(cmd)
+    if not RestoreAfterQuickload(cmd) then return false end
+    if config then config = MemoConfig(config) end
+    return true
+end
+
+function server.handleCommand(cmd)
+    if not GoreAI_RestoreAfterQuickload(cmd) then return end
+    init_feetdata(FEETDATA_PATH)
+    for _, npc in pairs(NPCs) do
+        if npc.navigation then
+            npc.navigation = util.structured_table("level.goreai.nav_api." .. npc.id, get_npc_api_nav_table())
+        end
+    end
+end
+
+function client.handleCommand(cmd)
+    GoreAI_RestoreAfterQuickload(cmd)
+end
