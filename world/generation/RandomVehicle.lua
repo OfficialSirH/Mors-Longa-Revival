@@ -111,6 +111,7 @@ function SpawnRandomVehicle(Type,t)
 	else
 		whichone = Type..math.random(1,differentVehicles[Type])
 	end
+	while whichone == "S3" do whichone = "S"..math.random(1,differentVehicles["S"]) end -- (2027-01-01) S3 was never made
 	local xml = "MOD/prefabs/spawnables/vehicles/Vehicle" .. whichone ..".xml"
 	local spawnEntities = Spawn(xml, t)
 	RegisterSegmentScripts(spawnEntities, "vehicle")

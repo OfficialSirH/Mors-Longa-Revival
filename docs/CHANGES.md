@@ -821,3 +821,17 @@ Behaviour changes decided by the user:
   client like the other guns, tool id `gun-mgl` as the inventory has it, rounds counted in the inventory's item. Differences from v1:
   six rounds in place of 60, shrapnel hurts any player, other players hear the shot.
   On the same host: three clicks are three grenades (6 rounds to 3), each explodes where it lands, its script goes afterwards.
+* More names without a file (2027-01-01, found on the long drive; all original-mod):
+  * Dropped ammo of bosses (`goreai_bosses.lua`): "Ammo 5.56", "Ammo 7.62x54R" and "Ammo 12GA" are now `5.56 FMJ`, `7.62x54R FMJ` and
+    `12GA BS`, what soldiers with the same guns drop. Same names in `lib/Config.lua`; there "Gun MK36(C) MILITARY" is `MILITARY1`.
+  * `food28` is out of the food that NPCs drop (`goreai_health.lua`); the other ten stay equally likely.
+  * `military20.xml`, twice in `VehicleDD4.xml`: `Gun N4A1 MILITARY1.xml`, a guess at which gun it was. Two more guns lie there.
+  * Building `constructionCivillian8.xml`: 10 ceiling and 3 wall lamps, made from the models in `assets/industrial/lamps.vox` with the light
+    of segment M5's lamps, in a warmer colour. New: `assets/industrial/lamp-ceiling-fixed.xml`, `lamp-wall-fluorecent-short.xml`.
+  * `VehicleM25.xml` names its truck where it is now (ZIL-131 with the ZU-23), so the truck appears among its soldiers and loot.
+  * `RandomVehicle.lua` picks again when it gets S3, which was never finished; before, no vehicle appeared.
+  * T-34-85: material "weakmetal" does not exist, 15 small parts are `metal` now.
+  * GAZ-24 (`EVF.lua`): its door beep and hood lift sounds never shipped and nothing turns them on; they are loaded only if there.
+  * `constructionCivSpecial1.xml`: an instance that named a folder is out; it never gave anything.
+  * Left: the place tool's model (`vox/placer.vox`); the mod has none. Names in files that nothing loads were not looked at.
+  Each was spawned on the dedicated-server project's host, with nothing missing. Not seen in Teardown itself.

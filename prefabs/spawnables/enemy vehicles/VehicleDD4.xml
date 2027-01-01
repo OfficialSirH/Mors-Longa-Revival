@@ -28,8 +28,8 @@
 				<instance pos="-8.41705 -2.1 2.64736" rot="0.0 -170.0 0.0" file="MOD/prefabs/spawns/loots/NormFoodLootSpawn.xml"/>
 				<instance pos="-22.95 -2.1 2.0" rot="0.0 -170.0 0.0" file="MOD/prefabs/spawns/loots/NormFoodLootSpawn.xml"/>
 				<instance pos="-24.31705 -2.1 2.24736" rot="0.0 -170.0 0.0" file="MOD/prefabs/spawns/loots/NormFoodLootSpawn.xml"/>
-				<instance pos="-11.7 -2.25 0.6" rot="0.0 140.0 90.0" file="MOD/prefabs/spawnables/loots/military20.xml"/>
-				<instance pos="-9.3 -2.15 0.7" rot="0.0 0.0 90.0" file="MOD/prefabs/spawnables/loots/military20.xml"/>
+				<instance pos="-11.7 -2.25 0.6" rot="0.0 140.0 90.0" file="MOD/prefabs/spawnables/loots/Gun N4A1 MILITARY1.xml"/>
+				<instance pos="-9.3 -2.15 0.7" rot="0.0 0.0 90.0" file="MOD/prefabs/spawnables/loots/Gun N4A1 MILITARY1.xml"/>
 			</group>
 			<group name="Enemy">
 				<group pos="-17.3 -0.668 -10.968" rot="-90.0 -180.0 0.0">

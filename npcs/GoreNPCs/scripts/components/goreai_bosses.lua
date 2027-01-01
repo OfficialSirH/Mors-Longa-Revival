@@ -9,7 +9,7 @@ function init_bosses()
             health_max      = 150,
             gun = {
                 gun_path = "Gun Medvedev SNIPER SUPPRESSED.xml",
-                ammo_path = "Ammo 7.62x54R.xml",
+                ammo_path = "Ammo 7.62x54R FMJ.xml",
                 class = GUN_CLASSES.sniper,
                 faction = GUN_FACTIONS.civ,
                 tech = GUN_TECHS.low
@@ -24,7 +24,7 @@ function init_bosses()
             health_max      = 200,
             gun = {
                 gun_path = "Gun N4A1 MILITARY1.xml",
-                ammo_path = "Ammo 5.56.xml",
+                ammo_path = "Ammo 5.56 FMJ.xml",
                 class = GUN_CLASSES.rifle,
                 faction = GUN_FACTIONS.um,
                 tech = GUN_TECHS.mid
@@ -39,7 +39,7 @@ function init_bosses()
             health_max      = 300,
             gun = {
                 gun_path = "Gun N870 MILITARY3.xml",
-                ammo_path = "Ammo 12GA.xml",
+                ammo_path = "Ammo 12GA BS.xml",
                 class = GUN_CLASSES.shotgun,
                 faction = GUN_FACTIONS.um,
                 tech = GUN_TECHS.high
@@ -54,7 +54,7 @@ function init_bosses()
             health_max      = 250,
             gun = {
                 gun_path = "Gun N16.xml",
-                ammo_path = "Ammo 5.56.xml",
+                ammo_path = "Ammo 5.56 FMJ.xml",
                 class = GUN_CLASSES.rifle,
                 faction = GUN_FACTIONS.mil,
                 tech = GUN_TECHS.mid

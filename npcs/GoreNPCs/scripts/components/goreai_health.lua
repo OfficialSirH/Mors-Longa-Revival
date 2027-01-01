@@ -333,7 +333,7 @@ function npc_die(npc)
 		if number == 1 then
 			Spawn("MOD/items/Loots/food5.xml", Transform(GetBodyTransform(npc.Torso).pos, GetBodyTransform(npc.Torso).rot))
 		elseif number == 2 then
-			local foodtable = {"food1","food4","food9","food10","food21","food22","food23","food25","food26","food27","food28"}
+			local foodtable = {"food1","food4","food9","food10","food21","food22","food23","food25","food26","food27"} -- (2027-01-01) no "food28": it never existed
 			Spawn("MOD/items/Loots/" .. foodtable[math.random(1,#foodtable)].. ".xml", Transform(GetBodyTransform(npc.Torso).pos, GetBodyTransform(npc.Torso).rot))
 		
 		end

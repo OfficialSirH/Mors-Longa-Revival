@@ -125,7 +125,8 @@ function server.init()
     if sounddir == "" then
         sounddir = "MOD/vehicles/cars/GAZ-24 (1968)/EVF/snd"
     end
-    doorbeep = LoadLoop(sounddir .. "/doorbeep.ogg") -- (v2 note) the file never shipped; the beep stays off (no XML sets "doornotification")
+    -- (2027-01-01) doorbeep.ogg and hood_lift_loop.ogg never shipped and no XML turns them on ("doornotification", "hoodlift", "trunklift")
+    doorbeep = HasFile(sounddir .. "/doorbeep.ogg") and LoadLoop(sounddir .. "/doorbeep.ogg")
     door_o1 = LoadSound(sounddir .. "/door_o1.ogg")
     door_o2 = LoadSound(sounddir .. "/door_o2.ogg")
     door_c = LoadSound(sounddir .. "/door_c.ogg")
@@ -135,7 +136,7 @@ function server.init()
     trunk_o1 = LoadSound(sounddir .. "/trunk_o1.ogg")
     trunk_o2 = LoadSound(sounddir .. "/trunk_o2.ogg")
     trunk_c = LoadSound(sounddir .. "/trunk_c.ogg")
-    hood_lift_loop = LoadLoop(sounddir .. "/hood_lift_loop.ogg")
+    hood_lift_loop = HasFile(sounddir .. "/hood_lift_loop.ogg") and LoadLoop(sounddir .. "/hood_lift_loop.ogg")
     indexshapes()
     played = {}
     indexjoints(ho)
@@ -222,7 +223,7 @@ function hoodlatchsystem(shape, joint, ID, sound_o1, sound_c, lift, sound_o2)
                     if a >= b then
                         SetJointMotorTarget(joint, max, 0.5)
                         if not played[ID]["played3o"] then
-                            PlayLoop(hood_lift_loop, pos, doorvolume)
+                            if hood_lift_loop then PlayLoop(hood_lift_loop, pos, doorvolume) end
                         end
                     else
                         SetJointMotor(joint, 0, 0)
@@ -279,7 +280,7 @@ function server.update(dt)
         if beep then
             local pos = GetVehicleTransform(veh).pos
             if played[1]["open"] or played[2]["open"] or played[3]["open"] or played[4]["open"] or played[5]["open"] or played[6]["open"] then
-                PlayLoop(doorbeep, pos, doorvolume)
+                if doorbeep then PlayLoop(doorbeep, pos, doorvolume) end
             end
         end
     else
