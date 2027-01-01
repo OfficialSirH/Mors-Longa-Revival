@@ -803,8 +803,10 @@ Behaviour changes decided by the user:
   The shop's parking spot and the AS350 are covered by the mock test only. Not tried in Teardown itself. Mock test `test_quickload.lua`.
 * One spelling of the `Type` tag (2027-01-01, user request): `RandomEnemy.lua` asks for `Type`, but the UM enemies of segment M7
   and `EnemyPurSpawn.xml` had `type=um`; they, every `RandomLoot` marker and the scripts in `militarybase1.xml` say `Type` now, and the
-  readers look for that alone. Whether the game tells the two apart is not checked in-game; if it does, M7 has more UM enemies
-  than before. (`type` on joints is the game's own attribute, not a tag.) The roadblock loop in `RandomBuilding.lua` read the type
+  readers look for that alone. Tag names are case-sensitive, so those six markers of M7 (of 50) gave no enemy before. A visit keeps 4 to 6
+  markers at random: on average 4.4 to 4.5 enemies before (now and then only 1 to 3), 4.9 to 5.0 now, never fewer than 4. Measured over
+  400 spawns of the segment's markers on the dedicated-server project's host and 500 in the mock (`test_spawnmarkers.lua`); not in
+  Teardown itself. (`type` on joints is the game's own attribute, not a tag.) The roadblock loop in `RandomBuilding.lua` read the type
   from a variable that is not set there.
 * Finished scripts are removed (2027-01-01, user request): burning debris (`world/Debri.lua`, ten per wrecked car), vehicle crews
   (both `fakegore.lua`) and rockets (`grenade.lua`) queue themselves with `ScriptSelfDeleteAfter` (`lib/ScriptSelfDelete.lua`) once
@@ -813,8 +815,8 @@ Behaviour changes decided by the user:
   vehicles, enemy vehicles, buildings and roadblocks. The tutorial and horde levels have
   `masterScriptRemover.lua` too. Test: `test_scriptremoval.lua`.
   Measured on the dedicated-server project's host (horde level, 10 debris, 5 rockets, 5 MGL grenades and 4 enemy cars spawned, the cars
-  cleared away later): 79 scripts at the start, 112 after the spawns and still 112 at the end before; 80, 113 and 81 now. Not measured:
-  a long drive, and nothing in Teardown itself.
+  cleared away later): 79 scripts at the start, 112 after the spawns and still 112 at the end before; 80, 113 and 81 now.
+  A drive of 17 minutes (39 km, auto travel, one run each): docs/PERFORMANCE.md "Long drive". Nothing measured in Teardown itself.
 * MGL brought to v2 (2027-01-01, user request; still shelved, docs/STATUS.md): `MGL.lua` and `MGLgrenade.lua` are split into server and
   client like the other guns, tool id `gun-mgl` as the inventory has it, rounds counted in the inventory's item. Differences from v1:
   six rounds in place of 60, shrapnel hurts any player, other players hear the shot.
