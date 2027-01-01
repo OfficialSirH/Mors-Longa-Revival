@@ -1,3 +1,5 @@
+FEETDATA_PATH = "savegame.mod.goreai.debug.feetdata"
+
 function init_controls()
 
 	if IsHardcore then
@@ -28,10 +30,17 @@ function init_controls()
 	-- 	stepHeightMult	= { "number", 0.87 },
 	-- })
 
-	local path = "savegame.mod.goreai.debug.feetdata"
+	local path = FEETDATA_PATH
 	if not DebugMode then
 		ClearKey(path)
 	end
+	init_feetdata(path)
+
+end
+
+-- (2027-01-01) apart from init_controls: made again after a quick load (goreai_main.lua)
+function init_feetdata(path)
+
 	FeetData = util.structured_table(path, {
 		speed			= { "number", 1 },
 		vel_mult		= { "number", 1.25 },

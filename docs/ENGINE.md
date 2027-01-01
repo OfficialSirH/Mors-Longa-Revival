@@ -73,6 +73,9 @@ Best primary sources, in order:
 * Callbacks: `server.init/tick(dt)/update(dt)/postUpdate/destroy`, `client.init/tick(dt)/update(dt)/postUpdate/
   draw/render(dt)/destroy`. Plain `init/tick/update/draw` globals are not called. `server.handleCommand(cmd)` and
   `client.handleCommand` exist (data/script/main.lua, spawn.lua).
+* **Quick load** (single player): the scripts are not initialized again; they get `handleCommand("quickload")`, and their
+  globals come back without metatables [seen on the dedicated-server project's host, not tried in-game]. A
+  script with `Settings`, `config` or another `util.structured_table` calls `RestoreAfterQuickload` there (`lib/Settings.lua`).
 * No engine API calls while a file loads (top-level code, including `#include`d files): "Calling the LoadSound API
   function before init is not supported". Pure math (`Vec`, `Quat`) at top level is fine. `tools/porting/toplevel.lua`
   finds them.

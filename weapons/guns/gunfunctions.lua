@@ -1375,7 +1375,9 @@ function IDBuilder(t)
     return ID:sub(1,#ID-1)
 end
 
-function handleCommand(cmd) HandleQuickload(cmd) end
+-- (2027-01-01) v2 calls handleCommand per half, never the plain global: after a quick load Settings stayed empty
+if server then function server.handleCommand(cmd) HandleQuickload(cmd) end end
+if client then function client.handleCommand(cmd) HandleQuickload(cmd) end end
 function HandleQuickload(cmd)
 	for _, word in ipairs(splitString(cmd, " ")) do
 		if word == "quickload" then

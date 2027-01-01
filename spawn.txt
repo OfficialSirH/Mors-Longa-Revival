@@ -26,7 +26,7 @@ MOD/vehicles/aircraft/Mil-Mi-35P-Hind/UM-35P-HIND.xml                           
 
 MOD/vehicles/cars/Constuction vehicles/Bluetractor.xml		           : [ML] - Vehicles - Civillian/Blue Tractor
 MOD/vehicles/cars/truck/truck_white.xml                                 : [ML] - Vehicles - Civillian/Box Truck
-MOD//Vehicles/1963 VW Beetle/1963 VW Beetle.xml                    : [ML] - Vehicles - Civillian/Bug
+MOD/vehicles/cars/1963 VW Beetle/1963 VW Beetle.xml               : [ML] - Vehicles - Civillian/Bug
 MOD/vehicles/cars/bus/bus.xml 					                       : [ML] - Vehicles - Civillian/Bus
 MOD/vehicles/cars/Constuction vehicles/cement_truck.xml                 : [ML] - Vehicles - Civillian/Cement Truck
 MOD/vehicles/cars/cadillacfbl80/cadillacfbl80.xml                       : [ML] - Vehicles - Civillian/Classic Limo

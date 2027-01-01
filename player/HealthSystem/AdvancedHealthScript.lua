@@ -1660,6 +1660,7 @@ function hitByExplosion(strength, pos)
 
 end
 function client.handleCommand(cmd)
+    if RestoreAfterQuickload(cmd) then return end -- (2027-01-01) Settings (lib/Settings.lua)
     local words = splitString(cmd, " ")
     if #words == 5 then
         if words[1] == "explosion" then

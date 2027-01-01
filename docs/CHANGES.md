@@ -19,8 +19,8 @@ Bugs fixed (all present in the original Workshop mod):
 * Sounds pointing at files that never existed (found from MP log errors, 2026-11-15, user OK):
   * NPC gunfire: guns tagged `gun=g17` (pistols, 79 gun prefabs) and `gun=m4` (MK36 rifles, 31) built
     `MOD/assets/snd/g17.ogg` / `m4.ogg`, so those NPCs shot silently. Now `assets/snd/Weapons/g17/g17.ogg` +
-    `g17dist.ogg` and `Weapons/m4a1/m4a1_0.ogg` (`GOREAI_GUN_SHOT` / `GOREAI_GUN_DIST` in `goreai_combat.lua`); m4
-    has no distant sound, as before. Distant sounds still missing for m870, mp43, vector, vgo (close shot plays).
+    `g17dist.ogg` and `Weapons/m4a1/m4a1_0.ogg` (`GOREAI_GUN_SHOT` / `GOREAI_GUN_DIST` in `goreai_combat.lua`). Distant
+    sounds of m4, m870, mp43 and vector: 2027-01-01, end of this file.
   * NPC voice / distant-rifle sets trimmed to the files that exist (`goreai_sounds.lua`): English death voices 1-8
     (the list said 12, a third of deaths were silent), `rifle_dist_far_6` dropped (1 in 6 silent).
   * Removed without a change in what you hear (they never played): the player hit sound `hit_0.ogg`
@@ -785,3 +785,18 @@ Behaviour changes decided by the user:
   **[verified in-game]** 2026-12-25 with a probe on the game's own test host, two runs each: every gun first seen 0.3 to 0.6 m
   from the origin and up to 11,118 m/s before; within 1.1 m of where it is a second later and at most 17 m/s after.
   Mock test `test_npcgun.lua`.
+* Distant shots of NPC guns (2027-01-01, user request; original-mod bug): `<gun tag>dist.ogg` never existed for m4, vector, m870
+  and mp43, so those guns lacked the layer that plays at the player's place from 10 m on. They borrow sounds the mod has
+  (`GOREAI_GUN_DIST` in `goreai_combat.lua`): m4 `scardist.ogg` (also 5.56), vector `ppshdist.ogg` (`vector.ogg` and `ppsh.ogg`
+  are the same file already), the shotguns `shotgun_dist_far_1` / `_2.ogg`. vgo (the MGL, shelved) still has none. Not heard in-game yet.
+* Paths to missing files (2027-01-01, user request): the spawn menu's "Bug" (`spawn.txt`); the sign's brush in
+  `levels/main_christmas.xml`; horde waves UMWave_1 to 3 named `Ragdollum3` / `Ragdollumofficer3`, which are not in
+  `enemies/um` → `Ragdollum2` / `Ragdollumofficer2`, so each wave has its full number of enemies. The horde level's start marker
+  also named `Waves/MC_3.xml`, which never loaded: taken out (`MCWave_3.xml` there would put wave 3's enemies in the level from the start).
+* Quick save and load in single player (2027-01-01, user request): a quick load gives scripts their globals back as plain data,
+  without metatables, and `Settings`, `config`, `FeetData` and the NPCs' `navigation` read the registry through one. After it
+  the NPC manager raised an error every frame, the clock stood still and every unset key counted as held (the driver left the seat).
+  `RestoreAfterQuickload` (`lib/Settings.lua`), called from `server.handleCommand` / `client.handleCommand`, makes them again in every
+  script that uses them; the plain `handleCommand` in `gunfunctions.lua` was never called in v2. NPCs go on as they were.
+  Measured on the dedicated-server project's host (`levels/level.xml`, quick load 7 s in): 634 script errors in 4 s before, none after.
+  The shop's parking spot and the AS350 are covered by the mock test only. Not tried in Teardown itself. Mock test `test_quickload.lua`.

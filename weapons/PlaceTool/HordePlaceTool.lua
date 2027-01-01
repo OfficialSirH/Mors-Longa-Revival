@@ -567,7 +567,8 @@ end
 
 
 
--- (v2) v1 quickload hook (re-read the settings) dropped: no client-side handleCommand in v2
+-- (2027-01-01) v1 quickload hook (re-read the settings) back: v2 calls it as client.handleCommand
+function client.handleCommand(cmd) handle_quickload(cmd) end
 function handle_quickload(cmd)
 	for _, word in ipairs(splitString(cmd, " ")) do
 		if word == "quickload" then

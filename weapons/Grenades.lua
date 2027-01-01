@@ -455,3 +455,6 @@ function Repel(Body, Amount, Point)
       	--DebugPrint("APPLIED VELOCITY TO BODY: "..Body.." WITH FORCE OF: "..Amount.." AT POINT: "..Point[1]..", "..Point[2]..", "..Point[3])
       end
 end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function client.handleCommand(cmd) RestoreAfterQuickload(cmd) end

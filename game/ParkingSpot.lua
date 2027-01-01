@@ -769,7 +769,9 @@ function SmoothTransition(f)
 end
 
 
--- (v2) no handleCommand/quickload in v2
+-- (2027-01-01) both halves are told of a quick load (v2 calls server.handleCommand / client.handleCommand)
+function server.handleCommand(cmd) HandleQuickload(cmd) end
+function client.handleCommand(cmd) HandleQuickload(cmd) end
 function HandleQuickload(cmd)
 	for _, word in ipairs(splitString(cmd, " ")) do
 if word == "quickload" then

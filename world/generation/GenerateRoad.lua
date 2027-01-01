@@ -818,3 +818,6 @@ end
 function client.tick(dt)
 	ClientDecorTick()
 end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function client.handleCommand(cmd) RestoreAfterQuickload(cmd) end

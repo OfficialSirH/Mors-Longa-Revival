@@ -312,3 +312,6 @@ function randomFloat(min,max)
 	max = tonumber(max) or 1
 	return math.random()*(max-min)+min
 end
+
+-- (2027-01-01) a quick load turns Settings / config into empty tables: make them again (lib/Settings.lua)
+function server.handleCommand(cmd) RestoreAfterQuickload(cmd) end
