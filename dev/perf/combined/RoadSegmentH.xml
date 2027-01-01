@@ -939,7 +939,7 @@
 				</vox>
 			</group>
 			<group name="Loot" pos="130.00005 0.7 48.5" rot="0.0 0.0 0.0">
-				<location tags="RandomLoot chance=50 type=civWeapon" pos="8.0 0.4 16.00001" rot="0.0 0.0 0.0" />
+				<location tags="RandomLoot chance=50 Type=civWeapon" pos="8.0 0.4 16.00001" rot="0.0 0.0 0.0" />
 				<instance pos="6.1 5.6 -5.2" rot="0.0 0.0 0.0" file="MOD/prefabs/spawns/loots/HiddenMiliLootSpawn.xml" />
 				<group name="shelfloot" pos="0.8 0.8 13.00001">
 					<instance pos="1.0 0.1 -1.8" rot="0.0 0.0 0.0" file="MOD/prefabs/spawns/loots/NormFoodLootSpawn.xml" />

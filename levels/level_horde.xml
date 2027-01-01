@@ -5,6 +5,7 @@
 	<spawnpoint pos="-4.30003 0.0 -4.5" rot="0.0 -90.0 0.0"/>
 	<voxbox tags="unbreakable" pos="-129.09999 -0.2 -141.2" rot="0.0 0.0 0.0" size="3000 1 3000" brush="MOD/main/terrain/ground_building_assets_highway.vox" object="sand:normal"/>
 	<group name="instance=MOD/levels/level_scripts.xml" pos="0.0 0.0 0.0" rot="0.0 0.0 0.0">
+		<script file="MOD/lib/masterScriptRemover.lua"/>
 
 		<script file="MOD/game/MLSandbox.lua"/>
 		<group name="MorsLonga" pos="0.0 0.0 0.0" rot="0.0 0.0 0.0" layer="-MorsLonga">

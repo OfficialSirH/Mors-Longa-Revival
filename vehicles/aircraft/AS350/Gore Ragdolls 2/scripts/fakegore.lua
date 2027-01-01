@@ -1,14 +1,17 @@
 #version 2
 DL_LABEL = "fakegore"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../../../../lib/DeleteLog.lua"
+#include "../../../../../lib/ScriptSelfDelete.lua"
 #include "script/include/player.lua"
 -- (v2) server: helicopter crew ragdoll (full ragdoll spawned when a body part breaks).
 function server.init()
 	TORSO = FindShape("TORSO")
 end
 function server.tick()
+	if done then ScriptSelfDeleteAfter(60) return end -- (2027-01-01) finished scripts stayed for the rest of the run
 	if not done then
 	bodyparts = FindShapes("bodypart")
+	if #bodyparts == 0 and not IsHandleValid(TORSO) then done = true return end -- (2027-01-01) cleared away with the helicopter
 
 		for i=1,#bodyparts do
 			if IsShapeBroken(bodyparts[i]) then

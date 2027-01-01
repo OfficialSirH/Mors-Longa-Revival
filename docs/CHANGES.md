@@ -788,7 +788,8 @@ Behaviour changes decided by the user:
 * Distant shots of NPC guns (2027-01-01, user request; original-mod bug): `<gun tag>dist.ogg` never existed for m4, vector, m870
   and mp43, so those guns lacked the layer that plays at the player's place from 10 m on. They borrow sounds the mod has
   (`GOREAI_GUN_DIST` in `goreai_combat.lua`): m4 `scardist.ogg` (also 5.56), vector `ppshdist.ogg` (`vector.ogg` and `ppsh.ogg`
-  are the same file already), the shotguns `shotgun_dist_far_1` / `_2.ogg`. vgo (the MGL, shelved) still has none. Not heard in-game yet.
+  are the same file already), the shotguns `shotgun_dist_far_1` / `_2.ogg`. vgo (the MGL, shelved) the distant
+  launcher shot `RPG_fire_npc_dist_0.ogg`. Not heard in-game yet.
 * Paths to missing files (2027-01-01, user request): the spawn menu's "Bug" (`spawn.txt`); the sign's brush in
   `levels/main_christmas.xml`; horde waves UMWave_1 to 3 named `Ragdollum3` / `Ragdollumofficer3`, which are not in
   `enemies/um` → `Ragdollum2` / `Ragdollumofficer2`, so each wave has its full number of enemies. The horde level's start marker
@@ -800,3 +801,21 @@ Behaviour changes decided by the user:
   script that uses them; the plain `handleCommand` in `gunfunctions.lua` was never called in v2. NPCs go on as they were.
   Measured on the dedicated-server project's host (`levels/level.xml`, quick load 7 s in): 634 script errors in 4 s before, none after.
   The shop's parking spot and the AS350 are covered by the mock test only. Not tried in Teardown itself. Mock test `test_quickload.lua`.
+* One spelling of the `Type` tag (2027-01-01, user request): `RandomEnemy.lua` asks for `Type`, but the UM enemies of segment M7
+  and `EnemyPurSpawn.xml` had `type=um`; they, every `RandomLoot` marker and the scripts in `militarybase1.xml` say `Type` now, and the
+  readers look for that alone. Whether the game tells the two apart is not checked in-game; if it does, M7 has more UM enemies
+  than before. (`type` on joints is the game's own attribute, not a tag.) The roadblock loop in `RandomBuilding.lua` read the type
+  from a variable that is not set there.
+* Finished scripts are removed (2027-01-01, user request): burning debris (`world/Debri.lua`, ten per wrecked car), vehicle crews
+  (both `fakegore.lua`) and rockets (`grenade.lua`) queue themselves with `ScriptSelfDeleteAfter` (`lib/ScriptSelfDelete.lua`) once
+  they are done, rockets 10 s later for their sound. Scripts that never end by themselves, such as the game's `fx.lua` on tanks, go when
+  everything spawned with them is gone: `world/generation/SpawnedScripts.lua`, until now only for road segments, also for
+  vehicles, enemy vehicles, buildings and roadblocks. The tutorial and horde levels have
+  `masterScriptRemover.lua` too. Test: `test_scriptremoval.lua`.
+  Measured on the dedicated-server project's host (horde level, 10 debris, 5 rockets, 5 MGL grenades and 4 enemy cars spawned, the cars
+  cleared away later): 79 scripts at the start, 112 after the spawns and still 112 at the end before; 80, 113 and 81 now. Not measured:
+  a long drive, and nothing in Teardown itself.
+* MGL brought to v2 (2027-01-01, user request; still shelved, docs/STATUS.md): `MGL.lua` and `MGLgrenade.lua` are split into server and
+  client like the other guns, tool id `gun-mgl` as the inventory has it, rounds counted in the inventory's item. Differences from v1:
+  six rounds in place of 60, shrapnel hurts any player, other players hear the shot.
+  On the same host: three clicks are three grenades (6 rounds to 3), each explodes where it lands, its script goes afterwards.

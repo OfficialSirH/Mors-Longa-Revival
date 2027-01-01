@@ -123,7 +123,7 @@ for i = 1, 5 do env.client.tick(1/60) end
 check(not env.calls.SetCameraTransform, "death camera: another player's ragdoll is ignored")
 
 -- RPG rocket (server): fuse arms when ANY player is within 1.2 m, explodes once on impact
-env = MockEngine.load("weapons/guns/grenade.lua")
+env = MockEngine.load("weapons/guns/grenade.lua", { preload = { "lib/ScriptSelfDelete.lua" } })
 twoPlayers(env, {1,0,0}) -- host at 100 m, player 2 at 1 m
 env.def("FindShape", function() return 20 end)
 env.def("GetShapeBody", function() return 21 end)
@@ -140,7 +140,7 @@ env.server.tick(1/60) env.server.tick(1/60)
 check(env.calls.Explosion == 1 and env.exploded and (env.calls.Delete or 0) >= 1, "rocket: explodes once on impact and removes itself")
 
 -- close range (2026-11-07): wall 1.5 m ahead; physics bounces the rocket back before v1's 0.05 s start-up
-env = MockEngine.load("weapons/guns/grenade.lua")
+env = MockEngine.load("weapons/guns/grenade.lua", { preload = { "lib/ScriptSelfDelete.lua" } })
 twoPlayers(env, {-50,0,0})
 env.def("FindShape", function() return 20 end)
 env.def("GetShapeBody", function() return 21 end)
@@ -164,12 +164,12 @@ check(env.calls.Explosion == 1 and env.exploded, "rocket close range: bounced of
 check(boomPos and math.abs(boomPos[1] - 1.5) < 1e-6, "rocket close range: explodes at the wall, not where it bounced to")
 
 -- loaded rocket type (2026-11-07): RPG.lua reports it right before the spawn; read once, then cleared
-env = MockEngine.load("weapons/guns/grenade.lua")
+env = MockEngine.load("weapons/guns/grenade.lua", { preload = { "lib/ScriptSelfDelete.lua" } })
 env.def("HasKey", function() return false end)
 env.R["level.rpg.next_rocket"] = "rocket3"
 env.server.init()
 check(env.weapon.explosionSize == 2 and env.R["level.rpg.next_rocket"] == "", "rocket type: the loaded PG-7VA (rocket3) applies, key cleared")
-env = MockEngine.load("weapons/guns/grenade.lua")
+env = MockEngine.load("weapons/guns/grenade.lua", { preload = { "lib/ScriptSelfDelete.lua" } })
 env.def("HasKey", function() return false end)
 env.server.init()
 check(math.abs(env.weapon.explosionSize - 0.6) < 1e-9, "rocket type: without a report (NPC rockets) the default PG-7V")
@@ -201,7 +201,7 @@ check(npc.health_damage_taken_total == 0, "npc blast: beyond 15 m no damage")
 -- vehicle / helicopter crew ragdolls (batch D, 2026-11-07): server only; a broken body part -> full ragdoll, once
 for _, f in ipairs({ "npcs/GoreRagdolls2/scripts/fakegore.lua", "vehicles/aircraft/AS350/Gore Ragdolls 2/scripts/fakegore.lua",
                      "vehicles/aircraft/Mil-Mi-35P-Hind/Gore Ragdolls 2/scripts/fakegore.lua" }) do
-	local e = MockEngine.load(f)
+	local e = MockEngine.load(f, { preload = { "lib/ScriptSelfDelete.lua" } })
 	local broken = false
 	e.def("FindShape", function() return 31 end)
 	e.def("FindShapes", function(tag) if tag == "bodypart" then return { 31, 32 } end return { 31, 32, 33 } end)

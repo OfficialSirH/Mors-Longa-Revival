@@ -3,6 +3,7 @@ DL_LABEL = "RandomVehicle"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
 #include "SpawnSlot.lua"
+#include "SpawnedScripts.lua"
 SLOT_NAME = "vehicles" -- (2026-11-27) this spawner's name for the slot's turns (SpawnSlot.lua)
 -- (v2) server: spawns random vehicles at generated road locations.
 --[[
@@ -43,6 +44,7 @@ function server.init()
 
 end
 function server.tick()
+	TickSegmentScripts() -- (2027-01-01) scripts of vehicles that are gone (SpawnedScripts.lua)
 	if SegmentLoading(SLOT_NAME) then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor; SpawnSlot.lua)
 	if DebugOff("vehicles") then return end -- (DEBUG crash bisect)
 
@@ -111,6 +113,7 @@ function SpawnRandomVehicle(Type,t)
 	end
 	local xml = "MOD/prefabs/spawnables/vehicles/Vehicle" .. whichone ..".xml"
 	local spawnEntities = Spawn(xml, t)
+	RegisterSegmentScripts(spawnEntities, "vehicle")
 	SetString("level.debug.what.vehicle", xml)
 	SetFloat("level.debug.spawned.vehicle", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 

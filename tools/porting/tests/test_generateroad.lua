@@ -50,6 +50,7 @@ MARKERS[901] = { tags = { RandomRoadblock = true } }
 MARKERS[902] = { tags = { RandomLoot = true, ml_shift = "200" } }   -- waited through an earlier shift already
 MARKERS[903] = { tags = { ik_head = true } }                       -- not a spawn marker
 
+assert(loadstring((io.open("world/generation/SpawnedScripts.lua", "rb"):read("*a"):gsub("\r", "")), "SpawnedScripts.lua"))()
 local src = io.open("world/generation/GenerateRoad.lua", "rb"):read("*a"):gsub("\r", "")
 src = src:gsub("([^\n]*)", function(l) if l:match("^%s*#") then return "" end return l end)
 assert(loadstring(src, "GenerateRoad.lua"))()

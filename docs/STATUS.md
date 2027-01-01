@@ -12,8 +12,10 @@ Marks: **[verified in-game]**, **[official source]**, **[unverified]**.
   convoy script's obstacle raycasts start 1 m above the vehicle origin, inside the cab (stand-in bodies may count as
   obstacles); stand-in parts breaking on contact (fakegore swaps a broken stand-in for a limp sitter, which removes
   the TORSOD driver tag). Spawn-menu spawns of event vehicles also misbehave (user); test through the debug event.
-* Guns PKM, M9, Bauer-553 (unfinished: missing mag items, wrong mags, pre-ammo-system code); MGL launcher +
-  `MGLgrenade.lua`. Revisit after the port.
+* Guns PKM, M9, Bauer-553 (unfinished: missing mag items, wrong mags, pre-ammo-system code); MGL launcher
+  (v2 since 2027-01-01, in no level). To bring the MGL back: add `MOD/weapons/guns/MGL.lua` to the `GunScripts` group of the level
+  xmls, uncomment it in `game/shop.lua` and `SpawnRefrenceTable.lua`, correct its texts in `player/inv-*.lua`. Missing for it: a 40 mm
+  item and with it reloading / unloading, hands on the model, a look at the model in the game.
 * **Horde mode** (user: unfinished; revisit after the main game): unreachable in the original (its character-select
   stop sits in an unused `layer="horde"` of main.xml). The v2 conversion exists (`convert_horde.py`, test_horde.lua:
   WaveHandler → `shared.horde`, per-player HordePlaceTool) but is not exposed.

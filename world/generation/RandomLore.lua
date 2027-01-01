@@ -28,9 +28,7 @@ function tick()
 		local Location = Locations[i]
 		if IsHandleValid(Location)then
 			local Type = ""
-			if HasTag(Location,"type")then
-				Type = GetTagValue(Location, "type")
-			elseif HasTag(Location,"Type")then
+			if HasTag(Location,"Type")then
 				Type = GetTagValue(Location, "Type")
 			end
 			if Type ~= "" then

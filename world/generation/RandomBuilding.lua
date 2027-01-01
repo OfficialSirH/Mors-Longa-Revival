@@ -3,6 +3,7 @@ DL_LABEL = "RandomBuilding"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../lib/DeleteLog.lua"
 #include "script/include/player.lua"
 #include "SpawnSlot.lua"
+#include "SpawnedScripts.lua"
 SLOT_NAME = "buildings" -- (2026-11-27) this spawner's name for the slot's turns (SpawnSlot.lua)
 #include "../../ui/BuildingProbe.lua"
 -- (v2) server: spawns random buildings at generated road locations.
@@ -57,6 +58,7 @@ function server.init()
 end
 
 function server.tick()
+	TickSegmentScripts() -- (2027-01-01) scripts of buildings / roadblocks that are gone (SpawnedScripts.lua)
 	if SegmentLoading(SLOT_NAME) then return end -- (2026-11-14) a segment's parts are still spawning (GenerateRoad QueueDecor; SpawnSlot.lua)
 
 	DistanceProgressed = GetFloat("savegame.mod.distanceProgressed")
@@ -90,8 +92,7 @@ function server.tick()
 
 			local chance = tonumber(GetTagValue(roadBlockLocation, "chance"))or 50
 			if math.random(0,100) <= chance then
-				local Type = GetTagValue(buildingLocation, "type")
-				Type = Type~=""and Type or GetTagValue(buildingLocation, "Type")
+				local Type = GetTagValue(roadBlockLocation, "Type") -- (2027-01-01) was buildingLocation, which is not set here
 
 				local locTrans = MarkerTransform(roadBlockLocation)
 				--local posRnd = 9
@@ -123,8 +124,7 @@ function server.tick()
 
 			local chance = tonumber(GetTagValue(buildingLocation, "chance")) or 50
 			if math.random(0,100) <= chance then
-				local Type = GetTagValue(buildingLocation, "type")
-				Type = Type~=""and Type or GetTagValue(buildingLocation, "Type")
+				local Type = GetTagValue(buildingLocation, "Type")
 
 				local locTrans = MarkerTransform(buildingLocation)
 				local posRnd = 9
@@ -204,6 +204,7 @@ function SpawnRandomBlock(Type, t)
 	local whichone = math.random(1, differentRoadBlocks[Type])
 	local roadBlockXML = "MOD/prefabs/spawnables/roadblocks/roadblock" .. Type .. whichone ..".xml"
 	local entities = Spawn(roadBlockXML, t, true)
+	RegisterSegmentScripts(entities, "roadblock")
 	SetString("level.debug.what.roadblock", roadBlockXML)
 	SetFloat("level.debug.spawned.roadblock", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 
@@ -244,6 +245,7 @@ function SpawnRandomBuilding(Type, t)
 	end
 
 	local entities = Spawn(buildingXML, t, true)
+	RegisterSegmentScripts(entities, "building")
 	SetString("level.debug.what.building", buildingXML)
 	SetFloat("level.debug.spawned.building", GetTime()) TakeSpawnSlot(SLOT_NAME) -- (2026-11-14) readout; SpawnSlot.lua
 

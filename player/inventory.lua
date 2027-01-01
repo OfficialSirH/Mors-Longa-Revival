@@ -860,6 +860,7 @@ local gunScriptLookUp = {
 	["gun-pp19"]="PP19",
 	["gun-ppsh41"]="PPSh",
 	["gun-rpg"]="RPG",
+	["gun-mgl"]="MGL", -- (2027-01-01) shelved, docs/STATUS.md; was missing, as the PKM was
 	["gun-scarh"]="SCAR-H",
 	["gun-scarhg"]="SCAR-Hg",
 	["gun-scarl"]="SCAR-L",
@@ -1186,7 +1187,7 @@ end
 function PlayWeaponDropSound(item)
 	local id = Split(item,"_")[1]
 	local type = "ar"
-	if id == "gun-rpg" then
+	if id == "gun-rpg" or id == "gun-mgl" then
 		type = "launcher"
 	elseif id == "gun-tt33" or id == "gun-g17" or id == "gun-g18" or id == "gun-sawedoff" or id == "gun-m9" then
 		type = "pistol"
@@ -1485,7 +1486,8 @@ function drawRightClickMenu(noAttachmentModification)
 			end
 			do -- AMMO MAGAZINE UNLOAD SECTION
 				-- if the gun have ammo or (is not Internal feed and have magazine attached) (internal feed guns have magazine "attached")
-				if tonumber(itemInfos[5]) > 0 or (itemInfos[4] ~= "Internal" and itemInfos[3] ~= "none") then
+				-- (2027-01-01) not the MGL (shelved): there is no 40 mm item to unload into
+				if itemID ~= "gun-mgl" and (tonumber(itemInfos[5]) > 0 or (itemInfos[4] ~= "Internal" and itemInfos[3] ~= "none")) then
 					local buttontext = "Unload Mag"
 					if itemInfos[4] == "Internal" then
 						buttontext = "Unload Gun"

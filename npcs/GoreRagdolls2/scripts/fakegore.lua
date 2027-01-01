@@ -1,6 +1,7 @@
 #version 2
 DL_LABEL = "fakegore"  -- crash breadcrumbs (lib/DeleteLog.lua)
 #include "../../../lib/DeleteLog.lua"
+#include "../../../lib/ScriptSelfDelete.lua"
 #include "script/include/player.lua"
 -- (v2) server: vehicle crew ragdoll (neck motor; full ragdoll spawned when a body part breaks).
 LAYER_A = 1 -- Default
@@ -41,6 +42,7 @@ function removeEverything()
 	end
 end
 function server.tick()
+		if done then ScriptSelfDeleteAfter(60) return end -- (2027-01-01) finished scripts stayed for the rest of the run
 		
 		
 	
