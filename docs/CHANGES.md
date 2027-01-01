@@ -834,4 +834,5 @@ Behaviour changes decided by the user:
   * GAZ-24 (`EVF.lua`): its door beep and hood lift sounds never shipped and nothing turns them on; they are loaded only if there.
   * `constructionCivSpecial1.xml`: an instance that named a folder is out; it never gave anything.
   * Left: the place tool's model (`vox/placer.vox`); the mod has none. Names in files that nothing loads were not looked at.
-  Each was spawned on the dedicated-server project's host, with nothing missing. Not seen in Teardown itself.
+  The prefabs were spawned on the dedicated-server project's host with nothing missing; a boss's death, NPC food and the S3 pick were not
+  played. Not seen in Teardown itself.
